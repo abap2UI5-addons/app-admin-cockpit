@@ -880,7 +880,7 @@ when none ran. The first run takes a few minutes.
 
 Issues and pull requests are welcome - see [CONTRIBUTING.md](CONTRIBUTING.md)
 and, for the rules of the code, [AGENTS.md](AGENTS.md). Security issues:
-[SECURITY.md](SECURITY.md).
+the [security policy](https://github.com/abap2UI5-addons/app-admin-cockpit/security/policy).
 
 ## License
 
