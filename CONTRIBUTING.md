@@ -11,8 +11,9 @@ npm ci
 npm run check
 ```
 
-`npm run check` is the set of steps the workflows run on a pull request, so a
-green run locally is a green run there.
+`npm run check` runs most of what the workflows run on a pull request - the
+7.02 gate (`npm run check:702`) and the unit tests (`npm run unit`) are not
+part of it, run them as well.
 
 ## What the gates are
 
@@ -20,6 +21,7 @@ green run locally is a green run there.
 | --- | --- |
 | `npm run lint`, `npm run lint:cloud` | abaplint for Standard ABAP 7.50 and ABAP Cloud |
 | `npm run lint:standalone` | `src/01` against an abap2UI5 release without the monitor hook - the package split holds |
+| `npm run check:702` | a scratch copy of `src/` downported to 7.02 and linted (not part of `check`; `src/` stays untouched) |
 | `npm run check:shorttext` | every class and interface has the same short text in its `.xml` (`<DESCRIPT>`) and in its `shorttext synchronized` ABAP Doc line |
 | `npm run check:abap2ui5` | the [abap2UI5-linter](https://github.com/abap2UI5/linter) over the app classes and their views |
 | `npm run rename` | the namespace rename still works |

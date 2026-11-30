@@ -13,7 +13,7 @@ hero:
       link: /guide
     - theme: alt
       text: GitHub
-      link: https://github.com/abap2UI5-addons/admin-cockpit
+      link: https://github.com/abap2UI5-addons/app-admin-cockpit
     - theme: alt
       text: All addons
       link: https://abap2ui5-addons.github.io/
@@ -43,7 +43,7 @@ An abap2UI5 app for administrators and IT leads that shows usage and errors per 
 
 ## Installation
 
-With [abapGit](https://abapgit.org), from [the repository](https://github.com/abap2UI5-addons/admin-cockpit):
+With [abapGit](https://abapgit.org), from [the repository](https://github.com/abap2UI5-addons/app-admin-cockpit):
 
 - Install abap2UI5 first, then this repository with abapGit into a package of its own (for example Z2UI5_COCKPIT, folder logic PREFIX)
 - Branch main for abap2UI5 1.147.0 or later (with z2ui5_if_ui5_monitor); branch standalone for abap2UI5 1.146.0, without the monitor hook
@@ -68,4 +68,4 @@ ENDMETHOD.
 - [abap2UI5/headless-frontend](https://github.com/abap2UI5/headless-frontend)
 - [abap2UI5-addons/lock-manager](https://github.com/abap2UI5-addons/lock-manager)
 - [abap2UI5](https://github.com/abap2UI5/abap2UI5)
-- [The repository](https://github.com/abap2UI5-addons/admin-cockpit) - issues and pull requests welcome
+- [The repository](https://github.com/abap2UI5-addons/app-admin-cockpit) - issues and pull requests welcome
