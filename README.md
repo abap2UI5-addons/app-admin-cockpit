@@ -3,10 +3,10 @@
 [![abap2UI5-addons](https://img.shields.io/badge/abap2UI5--addons-app-1873b4)](https://github.com/abap2UI5-addons)
 [![ABAP](https://img.shields.io/badge/ABAP-Cloud%20%7C%20Standard%20%E2%89%A5%207.50%20%7C%207.02-blue)](#installation)
 [![abap2UI5](https://img.shields.io/badge/requires-abap2UI5-blue)](https://github.com/abap2UI5/abap2UI5)
-[![License](https://img.shields.io/github/license/abap2UI5-addons/admin-cockpit)](LICENSE)
+[![License](https://img.shields.io/github/license/abap2UI5-addons/app-admin-cockpit)](LICENSE)
 <br>
-[![CI](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/admin-cockpit/ci.yaml?branch=main&label=CI)](https://github.com/abap2UI5-addons/admin-cockpit/actions/workflows/ci.yaml)
-[![ABAP 7.02](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/admin-cockpit/ci-702.yaml?branch=main&label=ABAP%207.02)](https://github.com/abap2UI5-addons/admin-cockpit/actions/workflows/ci-702.yaml)
+[![CI](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/app-admin-cockpit/ci.yaml?branch=main&label=CI)](https://github.com/abap2UI5-addons/app-admin-cockpit/actions/workflows/ci.yaml)
+[![ABAP 7.02](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/app-admin-cockpit/ci-702.yaml?branch=main&label=ABAP%207.02)](https://github.com/abap2UI5-addons/app-admin-cockpit/actions/workflows/ci-702.yaml)
 
 **See whether abap2UI5 is used, fast and safely configured - in one abap2UI5
 app.** The Admin Cockpit shows usage and errors per app, response times with
@@ -14,7 +14,7 @@ their phases, the draft table and a security traffic light of the
 installation. It is itself an abap2UI5 app, installed with abapGit next to
 abap2UI5, for the administrators and IT leads who run it.
 
-> Part of [abap2UI5-addons](https://github.com/abap2UI5-addons) - addons and apps for [abap2UI5](https://github.com/abap2UI5/abap2UI5), installed with [abapGit](https://abapgit.org). Documentation: [abap2ui5-addons.github.io/admin-cockpit](https://abap2ui5-addons.github.io/admin-cockpit/).
+> Part of [abap2UI5-addons](https://github.com/abap2UI5-addons) - addons and apps for [abap2UI5](https://github.com/abap2UI5/abap2UI5), installed with [abapGit](https://abapgit.org). Documentation: [abap2ui5-addons.github.io/app-admin-cockpit](https://abap2ui5-addons.github.io/app-admin-cockpit/).
 
 ## Why
 
