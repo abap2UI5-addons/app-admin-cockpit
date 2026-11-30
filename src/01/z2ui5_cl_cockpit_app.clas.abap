@@ -3843,10 +3843,14 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
               DATA(ls_purge) = z2ui5_cl_cockpit_job=>purge_own( ).
               z2ui5_cl_cockpit_auth=>log( action = z2ui5_cl_cockpit_auth=>cs_log-purge
                                           text   = |{ ls_purge-log_deleted } log, { ls_purge-agg_deleted } aggregate, | &&
-                                                   |{ ls_purge-usr_deleted } user, { ls_purge-act_deleted } activity rows| ).
+                                                   |{ ls_purge-usr_deleted } user, { ls_purge-act_deleted } activity, | &&
+                                                   |{ ls_purge-aud_deleted } change log, { ls_purge-alr_deleted } alert history, | &&
+                                                   |{ ls_purge-wir_deleted } recorder rows| ).
               COMMIT WORK.
               client->message_toast_display( |{ ls_purge-log_deleted } log, { ls_purge-agg_deleted } aggregate, | &&
-                                             |{ ls_purge-usr_deleted } user, { ls_purge-act_deleted } activity rows deleted| ).
+                                             |{ ls_purge-usr_deleted } user, { ls_purge-act_deleted } activity, | &&
+                                             |{ ls_purge-aud_deleted } change log, { ls_purge-alr_deleted } alert history, | &&
+                                             |{ ls_purge-wir_deleted } recorder rows deleted| ).
             ENDIF.
 
           WHEN `JOB_RUN`.

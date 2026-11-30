@@ -8,8 +8,9 @@
 "! - ABAP Cloud: an application job class of your own whose
 "!   if_apj_rt_exec_object~execute calls run( )
 "! The monitor also purges its own tables once per day on the first recorded
-"! roundtrip, so a job is only needed for the drafts - and abap2UI5 deletes
-"! expired drafts itself as well, this is the explicit variant.
+"! roundtrip, so a job is needed for the alerts (z2ui5_cl_cockpit_alert) and
+"! the drafts - and abap2UI5 deletes expired drafts itself as well, this is
+"! the explicit variant.
 CLASS z2ui5_cl_cockpit_job DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
   PUBLIC SECTION.
@@ -70,6 +71,7 @@ CLASS z2ui5_cl_cockpit_job IMPLEMENTATION.
         COMMIT WORK.
         lv_purged = |{ result-log_deleted } log rows, { result-agg_deleted } aggregate rows, | &&
                     |{ result-usr_deleted } user rows, { result-act_deleted } activity rows, | &&
+                    |{ result-aud_deleted } change log rows, { result-alr_deleted } alert history rows, | &&
                     |{ result-wir_deleted } recorded roundtrips past retention|.
       CATCH cx_root INTO DATA(lx_purge).
         ROLLBACK WORK.                                   "#EC CI_ROLLBACK
