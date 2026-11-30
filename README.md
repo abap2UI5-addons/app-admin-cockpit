@@ -860,8 +860,8 @@ the privacy modes and the daily salt rotation, the recorder's aggregation,
 the security traffic light and the agent check from given structures, the
 access decision, the Agents figures, when an error can be reproduced, and the
 alert rules with what a run raises and clears. The
-classes that touch the database (`ltcl_salt`, `ltcl_rec`, `ltcl_session_db`,
-`ltcl_wire_db`) are `RISK LEVEL
+classes that touch the database (`ltcl_salt`, `ltcl_rec`, `ltcl_stats_db`,
+`ltcl_session_db`, `ltcl_wire_db`) are `RISK LEVEL
 DANGEROUS`: they write rows of the test app `ZZ_COCKPIT_UNIT_TEST` on days in
 2099, never commit, and delete and roll back in `teardown`. Without a system
 they run on abap2UI5's transpiled runtime (SQLite behind the database
