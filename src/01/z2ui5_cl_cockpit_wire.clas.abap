@@ -445,15 +445,15 @@ CLASS z2ui5_cl_cockpit_wire DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! Mark the control that raises an event in view XML with the class
     "! ckPressed - the first one, its class attribute extended or added.
-    "! @parameter event  | the event as the request named it
-    "! @parameter result | whether one was found
+    "! @parameter event        | the event as the request named it
+    "! @parameter check_marked | whether one was found
     CLASS-METHODS mark_pressed
       IMPORTING
-        event         TYPE clike
+        event        TYPE clike
+      EXPORTING
+        check_marked TYPE abap_bool
       CHANGING
-        xml           TYPE string
-      RETURNING
-        VALUE(result) TYPE abap_bool.
+        xml          TYPE string.
 
     "! A value made safe for an XML attribute.
     CLASS-METHODS xml_escape
@@ -650,20 +650,19 @@ CLASS z2ui5_cl_cockpit_wire DEFINITION PUBLIC FINAL CREATE PUBLIC.
         VALUE(result) TYPE string.
 
     "! The request and response of the roundtrip that just ran, read from
-    "! the handler's objects by name. False when it was no POST or nothing
-    "! could be read.
+    "! the handler's objects by name. check_read is false when it was no
+    "! POST or nothing could be read.
     CLASS-METHODS read_exchange
       IMPORTING
-        server        TYPE REF TO object OPTIONAL
-        req           TYPE REF TO object OPTIONAL
-        res           TYPE REF TO object OPTIONAL
+        server       TYPE REF TO object OPTIONAL
+        req          TYPE REF TO object OPTIONAL
+        res          TYPE REF TO object OPTIONAL
       EXPORTING
-        request       TYPE string
-        response      TYPE string
-        http_status   TYPE i
-        check_sticky  TYPE abap_bool
-      RETURNING
-        VALUE(result) TYPE abap_bool
+        request      TYPE string
+        response     TYPE string
+        http_status  TYPE i
+        check_sticky TYPE abap_bool
+        check_read   TYPE abap_bool
       RAISING
         cx_static_check.
 
@@ -716,6 +715,7 @@ CLASS z2ui5_cl_cockpit_wire IMPLEMENTATION.
     DATA lv_response TYPE string.
     DATA lv_status TYPE i.
     DATA lv_sticky TYPE abap_bool.
+    DATA lv_read TYPE abap_bool.
     DATA lv_start TYPE timestampl.
     DATA lv_end TYPE timestampl.
 
@@ -730,13 +730,15 @@ CLASS z2ui5_cl_cockpit_wire IMPLEMENTATION.
     GET TIME STAMP FIELD lv_end.
 
     TRY.
-        IF read_exchange( EXPORTING server       = server
-                                    req          = req
-                                    res          = res
-                          IMPORTING request      = lv_request
-                                    response     = lv_response
-                                    http_status  = lv_status
-                                    check_sticky = lv_sticky ) = abap_false.
+        read_exchange( EXPORTING server       = server
+                                 req          = req
+                                 res          = res
+                       IMPORTING request      = lv_request
+                                 response     = lv_response
+                                 http_status  = lv_status
+                                 check_sticky = lv_sticky
+                                 check_read   = lv_read ).
+        IF lv_read = abap_false.
           RETURN.
         ENDIF.
         DATA(lv_ms) = ms_between( ts_from = lv_start
@@ -775,15 +777,18 @@ CLASS z2ui5_cl_cockpit_wire IMPLEMENTATION.
     DATA lv_response TYPE string.
     DATA lv_status TYPE i.
     DATA lv_sticky TYPE abap_bool.
+    DATA lv_read TYPE abap_bool.
 
     TRY.
-        IF read_exchange( EXPORTING server       = server
-                                    req          = req
-                                    res          = res
-                          IMPORTING request      = lv_request
-                                    response     = lv_response
-                                    http_status  = lv_status
-                                    check_sticky = lv_sticky ) = abap_false.
+        read_exchange( EXPORTING server       = server
+                                 req          = req
+                                 res          = res
+                       IMPORTING request      = lv_request
+                                 response     = lv_response
+                                 http_status  = lv_status
+                                 check_sticky = lv_sticky
+                                 check_read   = lv_read ).
+        IF lv_read = abap_false.
           RETURN.
         ENDIF.
         record_bodies( request      = lv_request
@@ -810,6 +815,7 @@ CLASS z2ui5_cl_cockpit_wire IMPLEMENTATION.
     CLEAR response.
     CLEAR http_status.
     CLEAR check_sticky.
+    CLEAR check_read.
 
     IF server IS BOUND.
       " the same dynamic access abap2UI5 uses - IS ASSIGNED, never sy-subrc
@@ -884,7 +890,7 @@ CLASS z2ui5_cl_cockpit_wire IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    result = abap_true.
+    check_read = abap_true.
 
   ENDMETHOD.
 
@@ -1847,8 +1853,9 @@ CLASS z2ui5_cl_cockpit_wire IMPLEMENTATION.
     ENDLOOP.
 
     IF event IS NOT INITIAL.
-      result-marked = mark_pressed( EXPORTING event = event
-                                    CHANGING  xml   = lv_content ).
+      mark_pressed( EXPORTING event        = event
+                    IMPORTING check_marked = result-marked
+                    CHANGING  xml          = lv_content ).
     ENDIF.
 
     " event handlers emptied: .eB( .eBP( .eF( are the framework's wires
@@ -3052,6 +3059,7 @@ CLASS z2ui5_cl_cockpit_wire IMPLEMENTATION.
 
   METHOD mark_pressed.
 
+    CLEAR check_marked.
     DATA(lv_wire) = |['{ event }'|.
     DATA(lv_at) = find( val = xml
                         sub = lv_wire ).
@@ -3087,7 +3095,7 @@ CLASS z2ui5_cl_cockpit_wire IMPLEMENTATION.
                           len = lv_name_end ) } class="{ c_pressed }"{ substring( val = xml
                                                                                   off = lv_name_end ) }|.
     ENDIF.
-    result = abap_true.
+    check_marked = abap_true.
 
   ENDMETHOD.
 

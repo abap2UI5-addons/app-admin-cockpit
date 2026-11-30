@@ -452,9 +452,12 @@ CLASS ltcl_wire IMPLEMENTATION.
 
   METHOD pressed_marked.
 
+    DATA lv_marked TYPE abap_bool.
     DATA(lv_xml) = `<Input value="1"/><Button text="Save" press=".eB(['SAVE'])"/>`.
-    cl_abap_unit_assert=>assert_true( z2ui5_cl_cockpit_wire=>mark_pressed( EXPORTING event = `SAVE`
-                                                                          CHANGING  xml   = lv_xml ) ).
+    z2ui5_cl_cockpit_wire=>mark_pressed( EXPORTING event        = `SAVE`
+                                         IMPORTING check_marked = lv_marked
+                                         CHANGING  xml          = lv_xml ).
+    cl_abap_unit_assert=>assert_true( lv_marked ).
     cl_abap_unit_assert=>assert_equals( exp = `<Input value="1"/><Button class="ckPressed" text="Save" ` &&
                                               `press=".eB(['SAVE'])"/>`
                                         act = lv_xml ).
@@ -467,8 +470,10 @@ CLASS ltcl_wire IMPLEMENTATION.
                                         act = lv_xml ).
 
     " an event no control raises
-    cl_abap_unit_assert=>assert_false( z2ui5_cl_cockpit_wire=>mark_pressed( EXPORTING event = `NONE`
-                                                                           CHANGING  xml   = lv_xml ) ).
+    z2ui5_cl_cockpit_wire=>mark_pressed( EXPORTING event        = `NONE`
+                                         IMPORTING check_marked = lv_marked
+                                         CHANGING  xml          = lv_xml ).
+    cl_abap_unit_assert=>assert_false( lv_marked ).
 
     " a rebuilt screen: marked before the handler is emptied
     DATA(ls_screen) = z2ui5_cl_cockpit_wire=>screen_of(
