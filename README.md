@@ -14,7 +14,7 @@ their phases, the draft table and a security traffic light of the
 installation. It is itself an abap2UI5 app, installed with abapGit next to
 abap2UI5, for the administrators and IT leads who run it.
 
-> Part of [abap2UI5-addons](https://github.com/abap2UI5-addons) - addons and apps for [abap2UI5](https://github.com/abap2UI5/abap2UI5), installed with [abapGit](https://abapgit.org). Documentation: [abap2ui5-addons.github.io/app-admin-cockpit](https://abap2ui5-addons.github.io/app-admin-cockpit/).
+> Part of [abap2UI5-addons](https://github.com/abap2UI5-addons) - addons and apps for [abap2UI5](https://github.com/abap2UI5/abap2UI5), installed with [abapGit](https://abapgit.org).
 
 ## Why
 

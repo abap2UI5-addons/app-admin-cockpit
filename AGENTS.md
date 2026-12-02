@@ -22,7 +22,7 @@ README.md is the user documentation; keep it in step with every change.
 | `src/01/` | Everything that activates on released abap2UI5: the app, the tables `Z2UI5_T_20` - `Z2UI5_T_28`, settings (`_setup`), authorization, claim and change log (`z2ui5_if_cockpit_auth`, `_auth`), installation & security (`_inst`), draft table (`_draft`), sessions - the draft chains step by step (`_session`), the request/response recorder and the screen playback (`_wire`, table `Z2UI5_T_28`, fed by the monitor class with the bodies the core hands to `on_roundtrip`), statistics (`_stats`), the recorder (`_rec`), housekeeping (`_job`), the agent addon's figures (`_agent`), reproduce via the headless frontend (`_repro`), alerts and their notification (`_alert`, `z2ui5_if_cockpit_notify`, table `Z2UI5_T_23`); ABAP Unit tests in `*.clas.testclasses.abap` |
 | `src/02/` | `z2ui5_cl_cockpit_monitor` only - the one object that names `z2ui5_if_ui5_monitor` |
 | `.github/abaplint/` | `abap_cloud.jsonc`, `abap_702.jsonc` |
-| `.github/workflows/` | `ci`, `ci-702`, `build-rename`, `bump-deps`, `deploy-pages` (callers of the shared CI template - section CI below) |
+| `.github/workflows/` | `ci`, `ci-702`, `build-rename`, `bump-deps` (callers of the shared CI template - section CI below) |
 | `.github/scripts/unit.mjs` | `npm run unit` - the ABAP Unit tests on abap2UI5's transpiled runtime, in `.unit/` (git-ignored); the `unit` job of `ci` runs it |
 | `.github/scripts/check-702.sh` | `npm run check:702` - a scratch copy of `src/` in `build/702` downported and linted with `abap_702.jsonc`; `src/` is never rewritten |
 | `abaplint.jsonc` | Standard ABAP 7.50, the strict rule set |
@@ -254,7 +254,7 @@ pinned by commit in the `uses:` lines and moved by `bump-deps`):
 * `ci-702` - on every push to `main` `npm run auto_downport`, a force-push of
   the result to the branch `702`, then abaplint on that branch
   (`.github/abaplint/abap_702.jsonc`). Never commit to `702` by hand.
-* `build-rename` (manual), `deploy-pages`, `bump-deps` (monthly; the template
+* `build-rename` (manual), `bump-deps` (monthly; the template
   pin moves only with the `DEPS_TOKEN` secret)
 
 This addon builds on no sibling addon, so there is no `.github/deps.json`.
