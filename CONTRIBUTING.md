@@ -20,7 +20,6 @@ part of it, run them as well.
 | Gate | What it proves |
 | --- | --- |
 | `npm run lint`, `npm run lint:cloud` | abaplint for Standard ABAP 7.50 and ABAP Cloud |
-| `npm run lint:standalone` | `src/01` against an abap2UI5 release without the monitor hook - the package split holds |
 | `npm run check:702` | a scratch copy of `src/` downported to 7.02 and linted (not part of `check`; `src/` stays untouched) |
 | `npm run check:shorttext` | every class and interface has the same short text in its `.xml` (`<DESCRIPT>`) and in its `shorttext synchronized` ABAP Doc line |
 | `npm run check:abap2ui5` | the [abap2UI5-linter](https://github.com/abap2UI5/linter) over the app classes and their views |
