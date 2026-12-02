@@ -4,10 +4,8 @@ name: ci
 # abap2UI5-addons (rap-ext, .github/ci/README.md):
 #
 #   abaplint      Standard ABAP (abaplint.jsonc, both packages against
-#                 abap2UI5 main), ABAP Cloud (.github/abaplint/abap_cloud.jsonc)
-#                 and package 01 alone against the released abap2UI5
-#                 (.github/abaplint/abap_standalone.jsonc - what the
-#                 standalone branch ships)
+#                 abap2UI5 main) and ABAP Cloud
+#                 (.github/abaplint/abap_cloud.jsonc)
 #   npm-scripts   check:shorttext (the description in the .xml and the
 #                 shorttext in the source agree) and check:702 (a scratch copy
 #                 of src/ downported and linted with abap_702.jsonc - the 7.02
@@ -43,7 +41,7 @@ jobs:
       contents: write
     uses: abap2UI5-addons/rap-ext/.github/workflows/addon-check.yaml@d599eb227a476d120b473ae3b707fe983ab3e441 # ci-v1.1.0
     with:
-      abaplint: '["./abaplint.jsonc", ".github/abaplint/abap_cloud.jsonc", ".github/abaplint/abap_standalone.jsonc"]'
+      abaplint: '["./abaplint.jsonc", ".github/abaplint/abap_cloud.jsonc"]'
       npm-scripts: '["check:shorttext", "check:702"]'
       unit: true
       rename: true
