@@ -6,16 +6,11 @@
 "! XML and the model) - unparsed, so every later question can be asked of
 "! old recordings too, and a screen can be set up again from them.
 "!
-"! Opt-in by one line in the HTTP handler class of the installation (SICF,
-"! the service's Handler List; not a class of the abap2UI5 repository),
-"! method if_http_extension~handle_request, in place of abap2UI5's call:
-"!   z2ui5_cl_cockpit_wire=&gt;run( server ).
-"! (ABAP Cloud: run( req = request res = response ).) It calls abap2UI5,
-"! records the bodies and feeds the roundtrip statistics - the one place
-"! the cockpit hooks in. record( server ) after abap2UI5's own call records
-"! the bodies only. Like the monitor it
-"! then runs on every request - add the line only once the cockpit is active
-"! and syntax-clean, a syntax error is a short dump no CATCH stops.
+"! Fed through the roundtrip monitor: abap2UI5 hands both bodies to
+"! z2ui5_if_ui5_monitor~on_roundtrip, and the cockpit's monitor class
+"! passes them to record_bodies( ). Nothing in the HTTP handler of the
+"! installation changes - the recorder is on as soon as the monitor is
+"! (check_monitor_active in the user exit).
 "!
 "! The bodies hold all business data the user saw and typed: kept for
 "! wire_days (default 2, 0 switches recording off), shown to administrators
@@ -195,21 +190,6 @@ CLASS z2ui5_cl_cockpit_wire DEFINITION PUBLIC FINAL CREATE PUBLIC.
         t_input      TYPE ty_t_input,
       END OF ty_s_inputs.
 
-    "! The one line for the ICF handler - in place of abap2UI5's own call:
-    "! runs abap2UI5, takes the time, records the request and response and
-    "! feeds the roundtrip statistics (z2ui5_cl_cockpit_rec) - the monitor
-    "! without the monitor hook, on every abap2UI5 release. A monitor class
-    "! that recorded the roundtrip already is not counted twice. Only what
-    "! abap2UI5 raises leaves it, the cockpit's own part never does.
-    "! @parameter server | Standard ABAP: the IF_HTTP_SERVER of the handler
-    "! @parameter req    | ABAP Cloud: the IF_WEB_HTTP_REQUEST
-    "! @parameter res    | ABAP Cloud: the IF_WEB_HTTP_RESPONSE
-    CLASS-METHODS run
-      IMPORTING
-        server TYPE REF TO object OPTIONAL
-        req    TYPE REF TO object OPTIONAL
-        res    TYPE REF TO object OPTIONAL.
-
     "! A roundtrip for the statistics, taken from its request and response:
     "! app, event, drafts, sizes, the browser time of the roundtrip before,
     "! and for a failure the error text and the innermost exception class
@@ -227,30 +207,17 @@ CLASS z2ui5_cl_cockpit_wire DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE z2ui5_cl_cockpit_rec=>ty_s_roundtrip.
 
-    "! Milliseconds between two time stamps - by hand, as seconds_between.
-    CLASS-METHODS ms_between
-      IMPORTING
-        ts_from       TYPE timestampl
-        ts_to         TYPE timestampl
-      RETURNING
-        VALUE(result) TYPE i.
-
-    "! Record the roundtrip that just ran - the line for the ICF handler
-    "! after abap2UI5's own call, when that one stays: the request and
-    "! response only, no statistics (no time to take). Never raises.
-    "! @parameter server | Standard ABAP: the IF_HTTP_SERVER of the handler
-    "! @parameter req    | ABAP Cloud: the IF_WEB_HTTP_REQUEST
-    "! @parameter res    | ABAP Cloud: the IF_WEB_HTTP_RESPONSE
-    CLASS-METHODS record
-      IMPORTING
-        server TYPE REF TO object OPTIONAL
-        req    TYPE REF TO object OPTIONAL
-        res    TYPE REF TO object OPTIONAL.
-
-    "! Record a roundtrip from its bodies - what record( ) does once it has
-    "! read them, and what a host without an ICF server calls. Commits,
-    "! unless the session is sticky: then the recording waits in the roll
-    "! area for the next roundtrip that is not. Never raises.
+    "! Record a roundtrip from its bodies - called by the monitor class
+    "! (z2ui5_cl_cockpit_monitor, package 02) with the bodies abap2UI5 hands
+    "! to on_roundtrip, and by a customer monitor that wants the same.
+    "! Commits, unless the session is sticky: then the recording waits in
+    "! the roll area for the next roundtrip that is not. Never raises.
+    "! @parameter request      | the request body as the browser sent it
+    "! @parameter response     | the response JSON - for a failed roundtrip
+    "!                           the error text, as the 500 body renders it
+    "! @parameter http_status  | 200, or 500 for a failed roundtrip
+    "! @parameter check_sticky | the roundtrip ran in a stateful session
+    "! @parameter ms_total     | server time of the roundtrip
     CLASS-METHODS record_bodies
       IMPORTING
         request      TYPE string
@@ -649,23 +616,6 @@ CLASS z2ui5_cl_cockpit_wire DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE string.
 
-    "! The request and response of the roundtrip that just ran, read from
-    "! the handler's objects by name. check_read is false when it was no
-    "! POST or nothing could be read.
-    CLASS-METHODS read_exchange
-      IMPORTING
-        server       TYPE REF TO object OPTIONAL
-        req          TYPE REF TO object OPTIONAL
-        res          TYPE REF TO object OPTIONAL
-      EXPORTING
-        request      TYPE string
-        response     TYPE string
-        http_status  TYPE i
-        check_sticky TYPE abap_bool
-        check_read   TYPE abap_bool
-      RAISING
-        cx_static_check.
-
     "! The table row of a recorded roundtrip - ids, app and event taken out
     "! of the bodies (roundtrip_of), the user as the privacy setting allows,
     "! the values of password fields masked.
@@ -708,191 +658,6 @@ ENDCLASS.
 
 
 CLASS z2ui5_cl_cockpit_wire IMPLEMENTATION.
-
-  METHOD run.
-
-    DATA lv_request TYPE string.
-    DATA lv_response TYPE string.
-    DATA lv_status TYPE i.
-    DATA lv_sticky TYPE abap_bool.
-    DATA lv_read TYPE abap_bool.
-    DATA lv_start TYPE timestampl.
-    DATA lv_end TYPE timestampl.
-
-    GET TIME STAMP FIELD lv_start.
-    DATA(lv_count) = z2ui5_cl_cockpit_rec=>get_count( ).
-    IF server IS BOUND.
-      z2ui5_cl_ui5_http_handler=>run( server ).
-    ELSE.
-      z2ui5_cl_ui5_http_handler=>run( req = req
-                                      res = res ).
-    ENDIF.
-    GET TIME STAMP FIELD lv_end.
-
-    TRY.
-        read_exchange( EXPORTING server       = server
-                                 req          = req
-                                 res          = res
-                       IMPORTING request      = lv_request
-                                 response     = lv_response
-                                 http_status  = lv_status
-                                 check_sticky = lv_sticky
-                                 check_read   = lv_read ).
-        IF lv_read = abap_false.
-          RETURN.
-        ENDIF.
-        DATA(lv_ms) = ms_between( ts_from = lv_start
-                                  ts_to   = lv_end ).
-        record_bodies( request      = lv_request
-                       response     = lv_response
-                       http_status  = lv_status
-                       check_sticky = lv_sticky
-                       ms_total     = lv_ms ).
-
-        " a monitor class recorded it already - with its phases
-        IF z2ui5_cl_cockpit_rec=>get_count( ) > lv_count.
-          RETURN.
-        ENDIF.
-        DATA(ls_roundtrip) = roundtrip_of( request      = lv_request
-                                           response     = lv_response
-                                           http_status  = lv_status
-                                           check_sticky = lv_sticky ).
-        ls_roundtrip-timestampl = lv_start.
-        ls_roundtrip-ms_total   = lv_ms.
-        ls_roundtrip-uname      = sy-uname.
-        " a failed roundtrip names no app - the draft it started from does
-        IF ls_roundtrip-app IS INITIAL AND ls_roundtrip-draft_id_prev IS NOT INITIAL.
-          ls_roundtrip-app = z2ui5_cl_cockpit_session=>get_app_of_draft( ls_roundtrip-draft_id_prev ).
-        ENDIF.
-        z2ui5_cl_cockpit_rec=>record( ls_roundtrip ).
-      CATCH cx_root ##NO_HANDLER.
-        " never break a roundtrip because of the cockpit
-    ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD record.
-
-    DATA lv_request TYPE string.
-    DATA lv_response TYPE string.
-    DATA lv_status TYPE i.
-    DATA lv_sticky TYPE abap_bool.
-    DATA lv_read TYPE abap_bool.
-
-    TRY.
-        read_exchange( EXPORTING server       = server
-                                 req          = req
-                                 res          = res
-                       IMPORTING request      = lv_request
-                                 response     = lv_response
-                                 http_status  = lv_status
-                                 check_sticky = lv_sticky
-                                 check_read   = lv_read ).
-        IF lv_read = abap_false.
-          RETURN.
-        ENDIF.
-        record_bodies( request      = lv_request
-                       response     = lv_response
-                       http_status  = lv_status
-                       check_sticky = lv_sticky ).
-      CATCH cx_root ##NO_HANDLER.
-        " never break a roundtrip because of the recorder
-    ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD read_exchange.
-
-    DATA lo_req TYPE REF TO object.
-    DATA lo_res TYPE REF TO object.
-    DATA lv_method TYPE string.
-    DATA lr_status TYPE REF TO data.
-    FIELD-SYMBOLS <any> TYPE any.
-    FIELD-SYMBOLS <status> TYPE any.
-    FIELD-SYMBOLS <code> TYPE any.
-
-    CLEAR request.
-    CLEAR response.
-    CLEAR http_status.
-    CLEAR check_sticky.
-    CLEAR check_read.
-
-    IF server IS BOUND.
-      " the same dynamic access abap2UI5 uses - IS ASSIGNED, never sy-subrc
-      UNASSIGN <any>.
-      ASSIGN server->(`REQUEST`) TO <any>.
-      IF <any> IS NOT ASSIGNED.
-        RETURN.
-      ENDIF.
-      lo_req = <any>.
-      UNASSIGN <any>.
-      ASSIGN server->(`RESPONSE`) TO <any>.
-      IF <any> IS NOT ASSIGNED.
-        RETURN.
-      ENDIF.
-      lo_res = <any>.
-
-      CALL METHOD lo_req->(`IF_HTTP_REQUEST~GET_METHOD`)
-        RECEIVING
-          method = lv_method.
-      IF to_upper( lv_method ) <> `POST`.
-        RETURN.
-      ENDIF.
-      CALL METHOD lo_req->(`GET_CDATA`)
-        RECEIVING
-          data = request.
-      CALL METHOD lo_res->(`GET_CDATA`)
-        RECEIVING
-          data = response.
-      TRY.
-          CALL METHOD lo_res->(`IF_HTTP_RESPONSE~GET_STATUS`)
-            IMPORTING
-              code = http_status.
-        CATCH cx_root ##NO_HANDLER.
-      ENDTRY.
-      UNASSIGN <any>.
-      ASSIGN server->(`STATEFUL`) TO <any>.
-      IF <any> IS NOT ASSIGNED.
-        " the attribute of if_http_server, where the class has no alias for it
-        ASSIGN server->(`IF_HTTP_SERVER~STATEFUL`) TO <any>.
-      ENDIF.
-      IF <any> IS ASSIGNED.
-        check_sticky = xsdbool( <any> = 1 ).
-      ENDIF.
-
-    ELSEIF req IS BOUND AND res IS BOUND.
-      CALL METHOD req->(`IF_WEB_HTTP_REQUEST~GET_METHOD`)
-        RECEIVING
-          r_value = lv_method.
-      IF to_upper( lv_method ) <> `POST`.
-        RETURN.
-      ENDIF.
-      CALL METHOD req->(`IF_WEB_HTTP_REQUEST~GET_TEXT`)
-        RECEIVING
-          r_value = request.
-      CALL METHOD res->(`IF_WEB_HTTP_RESPONSE~GET_TEXT`)
-        RECEIVING
-          r_value = response.
-      TRY.
-          CREATE DATA lr_status TYPE (`IF_WEB_HTTP_RESPONSE=>HTTP_STATUS`).
-          ASSIGN lr_status->* TO <status>.
-          CALL METHOD res->(`IF_WEB_HTTP_RESPONSE~GET_STATUS`)
-            RECEIVING
-              r_value = <status>.
-          ASSIGN COMPONENT `CODE` OF STRUCTURE <status> TO <code>.
-          IF <code> IS ASSIGNED.
-            http_status = <code>.
-          ENDIF.
-        CATCH cx_root ##NO_HANDLER.
-      ENDTRY.
-
-    ELSE.
-      RETURN.
-    ENDIF.
-
-    check_read = abap_true.
-
-  ENDMETHOD.
 
   METHOD roundtrip_of.
 
@@ -966,23 +731,6 @@ CLASS z2ui5_cl_cockpit_wire IMPLEMENTATION.
           result-error_class = to_upper( lv_class ).
         ENDIF.
       ENDIF.
-    ENDIF.
-
-  ENDMETHOD.
-
-  METHOD ms_between.
-
-    " typed, not inline: the fractions are decimals
-    DATA lv_frac TYPE p LENGTH 16 DECIMALS 7.
-
-    " whole seconds by hand, then the fractions of both - see seconds_between
-    DATA(lv_seconds) = z2ui5_cl_cockpit_session=>seconds_between( ts_from = ts_from
-                                                                  ts_to   = ts_to ).
-    lv_frac = frac( ts_to ) - frac( ts_from ).
-    result = lv_seconds * 1000 + round( val = lv_frac * 1000
-                                        dec = 0 ).
-    IF result < 0.
-      result = 0.
     ENDIF.
 
   ENDMETHOD.

@@ -31,7 +31,6 @@ CLASS ltcl_wire DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
     METHODS escaped_once FOR TESTING RAISING cx_static_check.
     METHODS roundtrip_from_bodies FOR TESTING RAISING cx_static_check.
     METHODS roundtrip_failed FOR TESTING RAISING cx_static_check.
-    METHODS milliseconds FOR TESTING RAISING cx_static_check.
     METHODS inputs_before_errors FOR TESTING RAISING cx_static_check.
     METHODS variants_counted FOR TESTING RAISING cx_static_check.
 
@@ -410,27 +409,6 @@ CLASS ltcl_wire IMPLEMENTATION.
     " only the values typed when it failed
     cl_abap_unit_assert=>assert_equals( exp = `"31.02.2026", "30.02."`
                                         act = ls_date-samples ).
-
-  ENDMETHOD.
-
-  METHOD milliseconds.
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = 1250
-        act = z2ui5_cl_cockpit_wire=>ms_between( ts_from = '20261008235959.5000000'
-                                                 ts_to   = '20261009000000.7500000' ) ).
-    " fractions a double holds exactly: the transpiled runtime computes the
-    " packed time stamp as a JS number, about 4 ms apart at this size - the
-    " system is exact
-    cl_abap_unit_assert=>assert_equals(
-        exp = 125
-        act = z2ui5_cl_cockpit_wire=>ms_between( ts_from = '20261008120000.1250000'
-                                                 ts_to   = '20261008120000.2500000' ) ).
-    " never negative
-    cl_abap_unit_assert=>assert_equals(
-        exp = 0
-        act = z2ui5_cl_cockpit_wire=>ms_between( ts_from = '20261008120001'
-                                                 ts_to   = '20261008120000' ) ).
 
   ENDMETHOD.
 

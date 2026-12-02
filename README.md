@@ -76,25 +76,10 @@ COMMIT WORK.
    the first user who presses its button becomes the administrator (see
    [Security](#security)).
 
-4. **Hook the cockpit into your HTTP handler** - one line, on every
-   abap2UI5 release, once the pull is complete and every object is active.
-   In your own handler class (SICF, the service, tab *Handler List*), method
-   `if_http_extension~handle_request`, **replace** abap2UI5's call:
-
-   ```abap
-   METHOD if_http_extension~handle_request.
-     z2ui5_cl_cockpit_wire=>run( server ).  " instead of z2ui5_cl_ui5_http_handler=>run( server )
-   ENDMETHOD.
-   ```
-
-   It runs abap2UI5, takes the time and records the roundtrip - the usage,
-   error and performance tabs and the [recorder](#recorder---replay-what-the-user-saw)
-   with one line. Details and ABAP Cloud: [Where the line goes](#where-the-line-goes).
-
-   **Or the monitor hook** - it adds the phases of a roundtrip. Switch it on in your user exit;
-   abap2UI5 calls no monitor until the exit says so, so a cockpit that does
-   not activate cannot break your apps. With both, the hook counts and the
-   handler line only records the bodies - nothing is counted twice:
+4. **Switch the monitor on** in your user exit, once the pull is complete
+   and every object is active. It is the one place the cockpit hooks into
+   abap2UI5 - nothing in your HTTP handler changes, so it works on the node
+   abap2UI5 ships (`/sap/bc/z2ui5`) as well as on a node of your own:
 
    ```abap
    METHOD z2ui5_if_ui5_exit~set_config_http_post.
@@ -102,11 +87,18 @@ COMMIT WORK.
    ENDMETHOD.
    ```
 
+   abap2UI5 then hands every roundtrip to the cockpit's monitor class -
+   figures, phases and both bodies: the usage, error and performance tabs
+   and the [recorder](#recorder---replay-what-the-user-saw) with one flag.
+   abap2UI5 calls no monitor until the exit says so, so a cockpit that does
+   not activate cannot break your apps.
+
    Until then the usage, error and performance tabs stay empty. Setting it
-   back to `abap_false` stops the recording on the next roundtrip. The field
-   exists in abap2UI5 releases that ship the opt-in. On an abap2UI5 that has
-   the monitor hook but not the field yet, the monitor runs as soon as the
-   cockpit is installed.
+   back to `abap_false` stops the recording on the next roundtrip. The
+   recorder needs an abap2UI5 whose monitor hands over the bodies
+   (`body_request`, `body_response` - the release after 1.152.0); on an
+   older one the cockpit still activates and counts, and the recorder stays
+   empty.
 
 **Start** - `?app_start=z2ui5_cl_cockpit_app`. Claim the administrator role
 (step 3); Installation & Security and Drafts & Housekeeping work right away,
@@ -147,7 +139,7 @@ of the installation with the same name.
 | **Overview** | Tiles: active users today, roundtrips today, p95 response time, error rate, draft table size, sessions with errors in the draft table (select it to step through them) - the last 30 days, one row per day - and the **alerts**: thresholds exceeded right now and the alert history (see [Alerts](#alerts)) | monitor |
 | **Apps** | Per app class: users, sessions, roundtrips, avg/p95 ms, response and model size, errors, last used - select one for its events, its sessions in the draft table and the **business objects it works with** (from its drafts, types only). Plus the **unused apps**: implementers of `z2ui5_if_app` without a roundtrip in N days | monitor |
 | **Errors** | Grouped by app, event, exception class and first line (counted by the database, so a flood of one error hides no other - at most 5,000 groups), with count and first/last seen; the detail shows every occurrence, the full exception chain, the draft id and the user (pseudonymized by default), and **what the user did afterwards** - continued from the same screen, stopped there, still open (from the drafts) - **Analyze failures**: the values the failing cases share and other states of the app rarely have, and the business objects they concern - **Open session**: the user's steps up to the error (see [Sessions](#sessions---step-through-what-a-user-did)) - and **Reproduce**: re-run the failed event on its draft (see [Reproduce an error](#reproduce-an-error)) | monitor (Reproduce: headless-frontend) |
-| **Performance** | The slowest roundtrips with their phase breakdown (load / main / render, plus the browser's own measure; *unknown* for a roundtrip recorded by the handler line alone, which has no phases), and runtime hints: model larger than 1 MB, large responses, slow p95, growing app state, dominant phases, expired drafts nobody deletes | monitor |
+| **Performance** | The slowest roundtrips with their phase breakdown (load / main / render, plus the browser's own measure; *unknown* for a roundtrip that came with no phases, and runtime hints: model larger than 1 MB, large responses, slow p95, growing app state, dominant phases, expired drafts nobody deletes | monitor |
 | **Drafts & Housekeeping** | Rows, age, owners and expiry of the abap2UI5 draft table, size per app on demand; the **sessions** in it - step through what a user did, roundtrip by roundtrip (see [Sessions](#sessions---step-through-what-a-user-did)); **find a value** (an order number, a customer) in all drafts; the **navigation** between apps; delete expired drafts (with confirmation), purge the cockpit's own log by retention - the same as a class for a background job | - |
 | **Installation & Security** | abap2UI5 version, platform, user exit, UI5 bootstrap and theme, the installed addons - and a **security traffic light**: CSRF origin check, hidden error details, CSP without `'unsafe-eval'`/`'unsafe-inline'`, security headers, reachable developer addons, the cockpit's own access, how many drafts of a session the framework keeps. Every check with status, why it matters and how to fix it | - |
 | **Live** | Who is active now: drafts written in the last 5 minutes, apps in use from the monitor, the **sessions active right now** - open one to see what the user is doing - and a pointer to the lock-manager addon's monitor when it is installed | (monitor) |
@@ -163,12 +155,6 @@ traffic light. That is the quick win.
 tabs follow with the first release.*
 
 ## How the monitor works
-
-Two ways feed the same statistics (`z2ui5_cl_cockpit_rec`): the handler line
-`z2ui5_cl_cockpit_wire=>run( )` (installation step 4, every release - see
-[Where the line goes](#where-the-line-goes)), and the monitor hook below,
-which adds the phases of a roundtrip. With both, the hook counts and the
-handler line only records the bodies.
 
 Once the user exit switches it on (`check_monitor_active`, installation step
 4), abap2UI5 finds `z2ui5_cl_cockpit_monitor` on its own - the first class
@@ -292,7 +278,7 @@ User 2, ..." unless user tracking is `NAME`, and the session list under
 today's pseudonym. The *content* of a session - the app's data after every
 step - is business data of that user: administrators only, every opened
 session in the change log (see [Sessions](#sessions---step-through-what-a-user-did)).
-The [recorder](#recorder---replay-what-the-user-saw), once added to the handler,
+The [recorder](#recorder---replay-what-the-user-saw), which runs with the monitor,
 stores even more: what users typed and saw, for 2 days by default.
 
 **Germany (and similar elsewhere):** recording which employee used which
@@ -529,64 +515,25 @@ steps and recordings are not kept in the cockpit's state.
 
 The drafts show what an app *held* after each step. What the user *saw* and
 *did* - the screen, the button, the error box - never reaches a draft. The
-recorder takes it where it passes anyway: the HTTP handler. The one line
-that hooks the cockpit in there (`z2ui5_cl_cockpit_wire=>run( server )`,
-installation step 4) stores the complete request and response of every
-roundtrip, untouched.
+recorder takes it from the roundtrip monitor: abap2UI5 hands the request
+and the response of every roundtrip to `on_roundtrip`, and the cockpit's
+monitor class stores both, untouched. There is nothing to add to an HTTP
+handler - the recorder runs as soon as the monitor is switched on
+(installation step 4) and its retention is not `0`.
 
-### Where the line goes
+A failed roundtrip has no response body at that point - abap2UI5 builds the
+500 above its engine - so the recorder stores the error text in its place:
+the exception chain with the error id the user saw.
 
-In **your own** HTTP handler class - the one the abap2UI5 service calls, not
-a class of the abap2UI5 repository (a pull would overwrite it):
-
-- **Standard ABAP:** transaction `SICF`, the service of your installation
-  (e.g. `/sap/bc/z2ui5`), tab *Handler List* - that class, method
-  `if_http_extension~handle_request`.
-- **ABAP Cloud:** the HTTP service of your installation, its handler class,
-  method `if_http_service_extension~handle_request`.
-
-There the call of abap2UI5 already stands. **Replace it** with the cockpit's,
-which calls it - the one place the cockpit hooks in:
-
-```abap
-" Standard ABAP
-METHOD if_http_extension~handle_request.
-  z2ui5_cl_cockpit_wire=>run( server ).
-ENDMETHOD.
-
-" ABAP Cloud
-METHOD if_http_service_extension~handle_request.
-  z2ui5_cl_cockpit_wire=>run( req = request res = response ).
-ENDMETHOD.
-```
-
-`run( )` calls `z2ui5_cl_ui5_http_handler=>run( )`, takes the time around it,
-and then, from the request and response it reads back:
-
-- records both bodies (the recorder, while its retention is not `0`);
-- feeds the roundtrip statistics as the monitor hook would - app, event,
-  drafts, duration, sizes, the browser time of the roundtrip before, and for
-  a failure the error text and the innermost exception class of the 500
-  body; the app of a failed roundtrip from the draft it started from. Only
-  the phases (load, main, render) stay 0 - they need the hook;
-- counts nothing twice: when the monitor hook recorded the roundtrip already,
-  it only records the bodies.
-
-An older installation calls `z2ui5_cl_http_handler=>run( server )` - the
-deprecated name that forwards to `z2ui5_cl_ui5_http_handler`; replace it the
-same way. To keep abap2UI5's own line, add `z2ui5_cl_cockpit_wire=>record( server )`
-right **after** it instead - the recorder only, without statistics (a line
-after the call cannot take its time).
-
-Change it only once the cockpit is pulled and **active**: the line runs on
-every request of every abap2UI5 app, and a class that does not activate is a
-short dump no `CATCH` stops - in all apps. The cockpit's own part never
-raises; only what abap2UI5 raises leaves `run( )`, as before.
+A monitor class of your own that stands in front of the cockpit's (abap2UI5
+calls the first implementer by name) forwards to both:
+`z2ui5_cl_cockpit_rec=>record( )` for the figures and
+`z2ui5_cl_cockpit_wire=>record_bodies( )` for the recorder.
 
 To check it: click through any app, then open the **Installation** tab - the
 row *Recorder of requests and responses* counts today's recordings.
 
-It needs no abap2UI5 API beyond the handler (the bodies are read as they
+It needs no abap2UI5 API beyond the monitor (the bodies are stored as they
 went over the wire, and taken apart only when someone looks), never raises,
 records only POST roundtrips, and never commits inside a sticky app's LUW -
 those wait in the roll area like the monitor's entries.
@@ -680,7 +627,7 @@ ZORDER: (start) -> SEARCH -> NEXT (repeated) -> DISPLAY                  9 runs
   (administrators).
 
 **Retention:** 2 days by default (Settings, *Recorder retention*; `0` stops
-recording, the line in the handler can stay). The Installation tab shows
+recording, the monitor keeps counting). The Installation tab shows
 whether it records and warns above 7 days. Housekeeping purges it.
 
 **Privacy:** the bodies are the business data the user typed and saw -

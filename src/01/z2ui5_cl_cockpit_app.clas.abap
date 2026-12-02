@@ -3132,8 +3132,8 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
         WHEN s_variants-error IS NOT INITIAL
         THEN |The recordings could not be read: { s_variants-error }|
         WHEN s_variants-records = 0
-        THEN `Nothing recorded in the period. Call z2ui5_cl_cockpit_wire=>run( server ) instead of abap2UI5 in ` &&
-             `your HTTP handler class (SICF, Handler List) - the Installation tab, row Recorder, says where exactly.`
+        THEN `Nothing recorded in the period. The recorder runs with the roundtrip monitor - switch it on in ` &&
+             `your user exit (check_monitor_active); the Installation tab, row Recorder, says how.`
         WHEN s_variants-t_variant IS INITIAL
         THEN |No run passed { variants_app } in { s_variants-records } recorded roundtrips.|
         ELSE lv_runs ).
@@ -4241,9 +4241,8 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
               WHEN s_wire_messages-error IS NOT INITIAL
               THEN |Messages users saw - the recordings could not be read: { s_wire_messages-error }|
               WHEN s_wire_messages-records = 0
-              THEN `Messages users saw - nothing recorded. Call z2ui5_cl_cockpit_wire=>run( server ) instead of ` &&
-                   `abap2UI5 in your HTTP handler class (SICF, Handler List) - the Installation tab, row Recorder, ` &&
-                   `says where exactly.`
+              THEN `Messages users saw - nothing recorded. The recorder runs with the roundtrip monitor - switch ` &&
+                   `it on in your user exit (check_monitor_active); the Installation tab, row Recorder, says how.`
               ELSE |Messages users saw - message boxes, toasts and popups of { s_wire_messages-records } recorded | &&
                    |roundtrips{ COND #( WHEN s_wire_messages-check_capped = abap_true THEN ` (the newest)` ) } - | &&
                    |select one for the session where it was shown last| ).
