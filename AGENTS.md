@@ -19,7 +19,7 @@ README.md is the user documentation; keep it in step with every change.
 
 | Path | |
 |---|---|
-| `src/01/` | Everything that activates on released abap2UI5: the app, the tables `Z2UI5_T_20` - `Z2UI5_T_28`, settings (`_setup`), authorization, claim and change log (`z2ui5_if_cockpit_auth`, `_auth`), installation & security (`_inst`), draft table (`_draft`), sessions - the draft chains step by step (`_session`), the request/response recorder and the screen playback (`_wire`, table `Z2UI5_T_28`, called from the customer's ICF handler, never from the monitor), statistics (`_stats`), the recorder (`_rec`), housekeeping (`_job`), the agent addon's figures (`_agent`), reproduce via the headless frontend (`_repro`), alerts and their notification (`_alert`, `z2ui5_if_cockpit_notify`, table `Z2UI5_T_23`); ABAP Unit tests in `*.clas.testclasses.abap` |
+| `src/01/` | Everything that activates on released abap2UI5: the app, the tables `Z2UI5_T_20` - `Z2UI5_T_28`, settings (`_setup`), authorization, claim and change log (`z2ui5_if_cockpit_auth`, `_auth`), installation & security (`_inst`), draft table (`_draft`), sessions - the draft chains step by step (`_session`), the request/response recorder and the screen playback (`_wire`, table `Z2UI5_T_28`, fed by the monitor class with the bodies the core hands to `on_roundtrip`), statistics (`_stats`), the recorder (`_rec`), housekeeping (`_job`), the agent addon's figures (`_agent`), reproduce via the headless frontend (`_repro`), alerts and their notification (`_alert`, `z2ui5_if_cockpit_notify`, table `Z2UI5_T_23`); ABAP Unit tests in `*.clas.testclasses.abap` |
 | `src/02/` | `z2ui5_cl_cockpit_monitor` only - the one object that names `z2ui5_if_ui5_monitor` |
 | `.github/abaplint/` | `abap_cloud.jsonc`, `abap_702.jsonc` |
 | `.github/workflows/` | `ci`, `ci-702`, `build-rename`, `bump-deps`, `deploy-pages` (callers of the shared CI template - section CI below) |
@@ -35,9 +35,14 @@ README.md is the user documentation; keep it in step with every change.
   (`z2ui5_cl_cockpit_stats=>get_monitor`). No gate checks this - it is a
   convention.
 - `src/02` stays a thin adapter: `MOVE-CORRESPONDING` into
-  `z2ui5_cl_cockpit_rec=>ty_s_roundtrip` and `record( )`. Logic goes into the
-  recorder (`src/01`), so it ships everywhere and a customer monitor can call
-  it too.
+  `z2ui5_cl_cockpit_rec=>ty_s_roundtrip` and `record( )` for the figures, the
+  bodies by name into `z2ui5_cl_cockpit_wire=>record_bodies( )`. Logic goes
+  into `src/01`, so a customer monitor can call both too.
+- **The monitor is the only hook into abap2UI5.** There is no line for the
+  customer's HTTP handler any more (`z2ui5_cl_cockpit_wire=>run` is gone): the
+  handler abap2UI5 ships with its node is overwritten by every pull, so a hook
+  there never reached a default installation. Do not bring it back - what the
+  cockpit needs from a roundtrip goes into `z2ui5_if_ui5_monitor`.
 
 ## The monitor contract
 
@@ -74,26 +79,19 @@ recorder keeps - do not loosen them:
 
 ## The request recorder (`_wire`)
 
-`z2ui5_cl_cockpit_wire=>run( )` stands in the customer's ICF handler in place
-of `z2ui5_cl_ui5_http_handler=>run( )`, which it calls - every abap2UI5 app
-passes it, on every release. It records the bodies and feeds
-`z2ui5_cl_cockpit_rec` with a roundtrip taken from them (`roundtrip_of`) - the
-monitor without the hook; `record( )` after abap2UI5's own call records the
-bodies only. It keeps the monitor's rules (never raise, commit only outside a
-sticky LUW, buffer otherwise, pseudonym unless `NAME`) and adds its own:
-
-- **Never swallow what abap2UI5 raises** - the TRY covers only the cockpit's
-  part after the call.
-- **Never count a roundtrip twice**: the monitor hook (src/02) records first,
-  inside the call; `run( )` compares `z2ui5_cl_cockpit_rec=>get_count( )`
-  before and after and leaves the statistics to it.
+`z2ui5_cl_cockpit_monitor` hands `z2ui5_cl_cockpit_wire=>record_bodies( )` the
+two bodies of the roundtrip (`body_request`, `body_response` of
+`z2ui5_if_ui5_monitor=>ty_s_roundtrip`, read by name - on a core without them
+the class still activates and nothing is recorded). A failed roundtrip has no
+response body, so the monitor passes its `error_text` with status 500 - the
+text the 500 body renders, which `roundtrip_of` takes apart the same way. It
+keeps the monitor's rules (never raise, commit only outside a sticky LUW,
+buffer otherwise, pseudonym unless `NAME`) and adds its own:
 
 - **Store the bodies untouched, take them apart when read.** The wire format
   (`S_FRONT`, `S_ACTION`, `T_SYSTEM`/`T_CUSTOM`, `VIEW_SLOTS`, `.eB([...])`)
   is the framework's, not API: read it by name, tolerate what is missing,
   never let a body that does not parse break a screen.
-- **No extension of the abap2UI5 API for it** - the handler call is all it
-  needs.
 - **The playback fires nothing**: every `=".e..."` handler in a recorded view
   is emptied, every bound value goes in escaped (`xml_escape`, braces
   included), and nothing runs by itself (`content_defused`): a

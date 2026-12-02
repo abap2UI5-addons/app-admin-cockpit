@@ -377,7 +377,7 @@ CLASS ltcl_stats IMPLEMENTATION.
 
   METHOD phase_unknown_without_hook.
 
-    " recorded by the HTTP handler: the total only, no phase is blamed
+    " a total without phases: no phase is blamed
     DATA(lv_phase) = z2ui5_cl_cockpit_stats=>phase_of( ms_load   = 0
                                                        ms_main   = 0
                                                        ms_render = 0 ).

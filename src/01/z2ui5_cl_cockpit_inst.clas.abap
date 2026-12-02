@@ -633,16 +633,14 @@ CLASS z2ui5_cl_cockpit_inst IMPLEMENTATION.
                                           ELSE |{ lv_recorded } today, kept { ls_set-wire_days } days| )
                          text   = `Stores the complete request and response of each roundtrip - the values users ` &&
                                   `typed, the messages and screens they saw - for the screen playback, the process ` &&
-                                  `variants and the messages users saw; the same line feeds the usage, error and ` &&
-                                  `performance tabs on every abap2UI5 release. Records once your own HTTP handler ` &&
-                                  `class calls the cockpit.`
-                         fix    = `SICF, the service of your installation (e.g. /sap/bc/z2ui5), tab Handler List: ` &&
-                                  `in that class, method if_http_extension~handle_request, replace ` &&
-                                  `z2ui5_cl_ui5_http_handler=>run( server ) (older: z2ui5_cl_http_handler=>run) by ` &&
-                                  `z2ui5_cl_cockpit_wire=>run( server ). ABAP Cloud: the handler class of your HTTP ` &&
-                                  `service, if_http_service_extension~handle_request, run( req = request res = ` &&
-                                  `response ). Only once the cockpit is active - the line runs in every app. Settings ` &&
-                                  `tab: retention in days, 0 switches the recording of bodies off; keep it short.`
+                                  `variants and the messages users saw. Records as soon as the roundtrip monitor ` &&
+                                  `is switched on, on an abap2UI5 whose monitor hands over the bodies - nothing in ` &&
+                                  `your HTTP handler changes.`
+                         fix    = `Your user exit (z2ui5_if_ui5_exit), method set_config_http_post: ` &&
+                                  `cs_config-check_monitor_active = abap_true. Only once the cockpit is active - ` &&
+                                  `the monitor runs in every app. Nothing recorded although the usage tabs count: ` &&
+                                  `your abap2UI5 hands over no bodies yet - update it. Settings tab: retention in ` &&
+                                  `days, 0 switches the recording of bodies off; keep it short.`
                CHANGING  checks = checks ).
 
   ENDMETHOD.

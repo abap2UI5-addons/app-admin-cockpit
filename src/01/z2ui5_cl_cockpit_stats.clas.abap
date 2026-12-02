@@ -18,8 +18,6 @@ CLASS z2ui5_cl_cockpit_stats DEFINITION PUBLIC FINAL CREATE PUBLIC.
         other        TYPE string VALUE `OTHER`,
         no_interface TYPE string VALUE `NO_INTERFACE`,
         no_class     TYPE string VALUE `NO_CLASS`,
-        " fed by the ICF handler line z2ui5_cl_cockpit_wire=>run( ), no hook
-        handler      TYPE string VALUE `HANDLER`,
       END OF cs_monitor.
 
     " without the prefix - z2ui5_cl_cockpit_inst=>obj_name( ) puts it in front
@@ -300,11 +298,6 @@ CLASS z2ui5_cl_cockpit_stats DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     TYPES ty_p TYPE p LENGTH 16 DECIMALS 0.
 
-    "! Whether the aggregates hold a roundtrip of the last 7 days.
-    CLASS-METHODS check_recent
-      RETURNING
-        VALUE(result) TYPE abap_bool.
-
     "! What the recording mode leaves out of the figures - a sentence with a
     "! leading blank, empty in mode ALL.
     CLASS-METHODS mode_note
@@ -404,7 +397,7 @@ CLASS z2ui5_cl_cockpit_stats DEFINITION PUBLIC FINAL CREATE PUBLIC.
         VALUE(result) TYPE ty_t_error.
 
     "! The phase that took longest in a slow roundtrip - unknown when the
-    "! roundtrip came with no phases (recorded by the HTTP handler alone).
+    "! roundtrip came with no phases (a monitor that passed the total alone).
     CLASS-METHODS phase_of
       IMPORTING
         ms_load       TYPE i
@@ -506,37 +499,11 @@ CLASS z2ui5_cl_cockpit_stats IMPLEMENTATION.
 
   METHOD get_monitor.
 
-    DATA lv_handler_line TYPE string.
-    lv_handler_line = `Or replace abap2UI5's call in your HTTP handler class by z2ui5_cl_cockpit_wire=>run( server ) - ` &&
-                      `it records on every abap2UI5 release (Installation tab, row Recorder, says where).`.
-
-    DATA(lv_hook) = xsdbool( z2ui5_cl_cockpit_inst=>check_type_exists( z2ui5_cl_cockpit_inst=>obj_name( c_monitor_intf ) ) = abap_true
-                             AND z2ui5_cl_cockpit_inst=>check_class_exists( z2ui5_cl_cockpit_inst=>obj_name( c_monitor_class ) ) = abap_true ).
-
-    " without the hook the numbers come from the handler line - recent ones
-    " show that it is in place
-    IF lv_hook = abap_false AND check_recent( ) = abap_true.
-      result-check_data = abap_true.
-      IF z2ui5_cl_cockpit_setup=>get( )-mode = z2ui5_cl_cockpit_setup=>cs_mode-off.
-        result-state      = cs_monitor-off.
-        result-strip_type = `Warning`.
-        result-text       = `Recording is switched off (Settings tab, mode OFF) - the numbers below stop at that point.`.
-      ELSE.
-        result-state      = cs_monitor-handler.
-        result-strip_type = `Success`.
-        result-text       = |Recording through the HTTP handler (z2ui5_cl_cockpit_wire=>run): mode | &&
-                            |{ z2ui5_cl_cockpit_setup=>get( )-mode }, user tracking | &&
-                            |{ z2ui5_cl_cockpit_setup=>get( )-user_tracking }, days in UTC. Phases of a roundtrip | &&
-                            |(load, main, render) need the monitor hook.{ mode_note( ) }|.
-      ENDIF.
-      RETURN.
-    ENDIF.
-
     IF z2ui5_cl_cockpit_inst=>check_type_exists( z2ui5_cl_cockpit_inst=>obj_name( c_monitor_intf ) ) = abap_false.
       result = VALUE #( state      = cs_monitor-no_interface
                         strip_type = `Information`
                         text       = |Nothing recorded yet. The roundtrip monitor hook { z2ui5_cl_cockpit_inst=>obj_name( c_monitor_intf ) } ships with | &&
-                                     |the abap2UI5 release after { z2ui5_if_app=>version }. { lv_handler_line } | &&
+                                     |an abap2UI5 release after { z2ui5_if_app=>version } - update abap2UI5. | &&
                                      |Installation & Security and Drafts work already.| ).
       RETURN.
     ENDIF.
@@ -545,8 +512,8 @@ CLASS z2ui5_cl_cockpit_stats IMPLEMENTATION.
       result = VALUE #( state      = cs_monitor-no_class
                         strip_type = `Information`
                         text       = |Your abap2UI5 offers the monitor hook, but the cockpit's monitor class | &&
-                                     |{ z2ui5_cl_cockpit_inst=>obj_name( c_monitor_class ) } (package 02) is not installed - pull the main branch | &&
-                                     |of the admin cockpit. { lv_handler_line }| ).
+                                     |{ z2ui5_cl_cockpit_inst=>obj_name( c_monitor_class ) } (package 02) is not installed - pull the admin | &&
+                                     |cockpit once more, all of it.| ).
       RETURN.
     ENDIF.
 
@@ -559,7 +526,7 @@ CLASS z2ui5_cl_cockpit_stats IMPLEMENTATION.
       result-strip_type = `Warning`.
       result-text       = |{ result-active_class } is the active monitor - abap2UI5 calls only the first | &&
                           |implementer by name. Forward from it to z2ui5_cl_cockpit_rec=>record( ) | &&
-                          |to fill these tabs.|.
+                          |to fill these tabs, and to z2ui5_cl_cockpit_wire=>record_bodies( ) for the recorder.|.
     ELSEIF z2ui5_cl_cockpit_setup=>get( )-mode = z2ui5_cl_cockpit_setup=>cs_mode-off.
       result-state      = cs_monitor-off.
       result-strip_type = `Warning`.
@@ -582,20 +549,6 @@ CLASS z2ui5_cl_cockpit_stats IMPLEMENTATION.
       WHEN z2ui5_cl_cockpit_setup=>cs_mode-sample
       THEN ` A share of the roundtrips is recorded: counts and sums are estimates, users per day and per app ` &&
            `count only the users of recorded roundtrips.` ).
-
-  ENDMETHOD.
-
-  METHOD check_recent.
-
-    DATA lv_from TYPE c LENGTH 8.
-    lv_from = z2ui5_cl_cockpit_setup=>day_minus( 6 ).
-    TRY.
-        SELECT SINGLE @abap_true FROM z2ui5_t_22
-          WHERE utc_day >= @lv_from
-          INTO @result. "#EC CI_NOORDER
-      CATCH cx_root.
-        CLEAR result.
-    ENDTRY.
 
   ENDMETHOD.
 
@@ -1080,8 +1033,9 @@ CLASS z2ui5_cl_cockpit_stats IMPLEMENTATION.
   METHOD phase_of.
 
     IF ms_load <= 0 AND ms_main <= 0 AND ms_render <= 0.
-      " the ICF handler line records the total only - no phase to blame
-      result = `unknown - recorded by the HTTP handler, the phases need the monitor hook`.
+      " a total without phases - a roundtrip that failed before the first
+      " one ended, or a customer monitor that passed the total alone
+      result = `unknown - the roundtrip came with no phases`.
     ELSEIF ms_main >= ms_load AND ms_main >= ms_render.
       result = `main - the app's own code`.
     ELSEIF ms_load >= ms_render.

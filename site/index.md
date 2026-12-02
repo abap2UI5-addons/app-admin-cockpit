@@ -30,7 +30,7 @@ features:
 
 ## What it does
 
-An abap2UI5 app for administrators and IT leads that shows usage and errors per app, response times with their phases, the draft table and a security traffic light of the installation. The Installation &amp; Security and Drafts &amp; Housekeeping tabs need no logging at all; the usage, error and performance tabs fill once a one-line hook in your HTTP handler or the monitor hook of abap2UI5 records the roundtrips. It steps through what a user did session by session, replays failed events with the headless frontend, records requests and responses, raises alerts and purges its own tables. Privacy mode is on by default: no user names are stored.
+An abap2UI5 app for administrators and IT leads that shows usage and errors per app, response times with their phases, the draft table and a security traffic light of the installation. The Installation &amp; Security and Drafts &amp; Housekeeping tabs need no logging at all; the usage, error and performance tabs and the recorder fill once the monitor hook of abap2UI5 is switched on. It steps through what a user did session by session, replays failed events with the headless frontend, records requests and responses, raises alerts and purges its own tables. Privacy mode is on by default: no user names are stored.
 
 ## Requirements
 
@@ -47,8 +47,7 @@ With [abapGit](https://abapgit.org), from [the repository](https://github.com/ab
 
 - Install abap2UI5 first, then this repository with abapGit into a package of its own (for example Z2UI5_COCKPIT, folder logic PREFIX)
 - Start ?app_start=z2ui5_cl_cockpit_app and claim the administrator role: the first user who presses the button becomes the administrator
-- Hook the cockpit into your own HTTP handler: replace z2ui5_cl_ui5_http_handler=&gt;run( server ) with z2ui5_cl_cockpit_wire=&gt;run( server ) once every object is active
-- Or switch the monitor hook on in your user exit: cs_config-check_monitor_active = abap_true in set_config_http_post
+- Switch the monitor hook on in your user exit once every object is active: cs_config-check_monitor_active = abap_true in set_config_http_post
 - Schedule z2ui5_cl_cockpit_job=&gt;run( ) every 15 minutes for housekeeping and alerts
 
 The [Guide](/guide) has every step.
@@ -56,8 +55,8 @@ The [Guide](/guide) has every step.
 ## A first app
 
 ```abap
-METHOD if_http_extension~handle_request.
-  z2ui5_cl_cockpit_wire=>run( server ).  " instead of z2ui5_cl_ui5_http_handler=>run( server )
+METHOD z2ui5_if_ui5_exit~set_config_http_post.
+  cs_config-check_monitor_active = abap_true.
 ENDMETHOD.
 ```
 
