@@ -722,7 +722,7 @@ CLASS z2ui5_cl_cockpit_wire IMPLEMENTATION.
         DATA(lv_class) = substring( val = response
                                     off = lv_close + 2 ).
         DATA(lv_end) = find( val = lv_class
-                             regex = `[\s:]` ).
+                             regex = `[\s:]` ) ##REGEX_POSIX.
         IF lv_end > 0.
           lv_class = substring( val = lv_class
                                 len = lv_end ).
@@ -857,8 +857,8 @@ CLASS z2ui5_cl_cockpit_wire IMPLEMENTATION.
 
   METHOD check_secret.
 
-    FIND FIRST OCCURRENCE OF REGEX c_secret_names IN name IGNORING CASE.
-    result = xsdbool( sy-subrc = 0 ).
+    " c_secret_names without the pattern: CS ignores the case
+    result = xsdbool( name CS `PASSW` OR name CS `KENNWORT` OR name CS `PWD` OR name CS `SECRET` ).
 
   ENDMETHOD.
 
@@ -904,13 +904,13 @@ CLASS z2ui5_cl_cockpit_wire IMPLEMENTATION.
     result = secret_names_of( ls_before-res_body ).
     " "NAME":"***" - masked there, so secret here too: a response without a
     " view still sends the model, and the request carries what was typed
-    FIND ALL OCCURRENCES OF REGEX `"[A-Za-z0-9_]+":"\*\*\*"` IN ls_before-req_body RESULTS lt_match.
+    FIND ALL OCCURRENCES OF REGEX `"[A-Za-z0-9_]+":"\*\*\*"` IN ls_before-req_body RESULTS lt_match ##REGEX_POSIX.
     LOOP AT lt_match INTO DATA(ls_match).
       APPEND substring( val = ls_before-req_body
                         off = ls_match-offset + 1
                         len = ls_match-length - 8 ) TO result.
     ENDLOOP.
-    FIND ALL OCCURRENCES OF REGEX `"[A-Za-z0-9_]+":"\*\*\*"` IN ls_before-res_body RESULTS lt_match.
+    FIND ALL OCCURRENCES OF REGEX `"[A-Za-z0-9_]+":"\*\*\*"` IN ls_before-res_body RESULTS lt_match ##REGEX_POSIX.
     LOOP AT lt_match INTO ls_match.
       APPEND substring( val = ls_before-res_body
                         off = ls_match-offset + 1
@@ -931,7 +931,7 @@ CLASS z2ui5_cl_cockpit_wire IMPLEMENTATION.
       RETURN.
     ENDIF.
     FIND ALL OCCURRENCES OF REGEX `<[^<>]* type=\\"Password\\"[^<>]*>` IN response
-      IGNORING CASE RESULTS lt_match.
+      IGNORING CASE RESULTS lt_match ##REGEX_POSIX.
     LOOP AT lt_match INTO DATA(ls_match).
       DATA(lv_element) = substring( val = response
                                     off = ls_match-offset
@@ -939,7 +939,7 @@ CLASS z2ui5_cl_cockpit_wire IMPLEMENTATION.
       " value="{/XX/NAME}" or value="{path:'/XX/NAME', ...}" - the last name
       CLEAR lv_name.
       FIND FIRST OCCURRENCE OF REGEX ` value=\\"\{(path:')?([^}'\\]*)` IN lv_element
-        SUBMATCHES lv_kind lv_name.
+        SUBMATCHES lv_kind lv_name ##REGEX_POSIX.
       DATA(lv_slash) = find( val = lv_name
                              sub = `/`
                              occ = -1 ).
@@ -965,14 +965,14 @@ CLASS z2ui5_cl_cockpit_wire IMPLEMENTATION.
     result = body.
     IF result CS `PASSW` OR result CS `KENNWORT` OR result CS `PWD` OR result CS `SECRET`.
       REPLACE ALL OCCURRENCES OF REGEX |"({ c_secret_names }){ lc_value }| IN result
-        WITH `"$1":"***"` IGNORING CASE.
+        WITH `"$1":"***"` IGNORING CASE ##REGEX_POSIX.
     ENDIF.
     LOOP AT it_name INTO DATA(lv_name).
       IF result NS |"{ lv_name }":|.
         CONTINUE.
       ENDIF.
       REPLACE ALL OCCURRENCES OF REGEX |"({ lv_name }){ lc_value }| IN result
-        WITH `"$1":"***"`.
+        WITH `"$1":"***"` ##REGEX_POSIX.
     ENDLOOP.
 
   ENDMETHOD.
