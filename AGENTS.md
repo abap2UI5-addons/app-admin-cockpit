@@ -242,7 +242,7 @@ dependency folder that exists instead of cloning.
 ## CI
 
 CI comes from the shared CI template of abap2UI5-addons (reusable workflows in
-[rap-ext](https://github.com/abap2UI5-addons/rap-ext/blob/main/.github/ci/README.md),
+[rap-runtime](https://github.com/abap2UI5-addons/rap-runtime/blob/main/.github/ci/README.md),
 pinned by commit in the `uses:` lines and moved by `bump-deps`):
 
 * `ci` - push to `main`, every pull request, weekly and by hand; one job per

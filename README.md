@@ -45,7 +45,7 @@ Good for:
   SAPUI5-only micro charts.
 - [abap2UI5](https://github.com/abap2UI5/abap2UI5) 1.147.0 or later, the
   first release with the monitor hook `z2ui5_if_ui5_monitor`.
-- Optional: [abap2UI5-addons/abap-agent-runtime](https://github.com/abap2UI5-addons/abap-agent-runtime)
+- Optional: [abap2UI5-addons/mcp-app-endpoint](https://github.com/abap2UI5-addons/mcp-app-endpoint)
   for the [Agents](#agents) tab, the [headless frontend](https://github.com/abap2UI5/headless-frontend)
   for [Reproduce](#reproduce-an-error), [abap2UI5-addons/lock-manager](https://github.com/abap2UI5-addons/lock-manager)
   for its monitor on the Live tab. All are found at run time - the cockpit
@@ -143,7 +143,7 @@ of the installation with the same name.
 | **Drafts & Housekeeping** | Rows, age, owners and expiry of the abap2UI5 draft table, size per app on demand; the **sessions** in it - step through what a user did, roundtrip by roundtrip (see [Sessions](#sessions---step-through-what-a-user-did)); **find a value** (an order number, a customer) in all drafts; the **navigation** between apps; delete expired drafts (with confirmation), purge the cockpit's own log by retention - the same as a class for a background job | - |
 | **Installation & Security** | abap2UI5 version, platform, user exit, UI5 bootstrap and theme, the installed addons - and a **security traffic light**: CSRF origin check, hidden error details, CSP without `'unsafe-eval'`/`'unsafe-inline'`, security headers, reachable developer addons, the cockpit's own access, how many drafts of a session the framework keeps. Every check with status, why it matters and how to fix it | - |
 | **Live** | Who is active now: drafts written in the last 5 minutes, apps in use from the monitor, the **sessions active right now** - open one to see what the user is doing - and a pointer to the lock-manager addon's monitor when it is installed | (monitor) |
-| **Agents** | What AI agents did through the [agent addon](https://github.com/abap2UI5-addons/abap-agent-runtime)'s MCP endpoint: calls per day, per app and per MCP client, refusals by policy and by validation, the last calls, endpoint enabled yes/no (see [Agents](#agents)) | agent addon |
+| **Agents** | What AI agents did through the [agent addon](https://github.com/abap2UI5-addons/mcp-app-endpoint)'s MCP endpoint: calls per day, per app and per MCP client, refusals by policy and by validation, the last calls, endpoint enabled yes/no (see [Agents](#agents)) | agent addon |
 | **Settings** | Monitor mode, slow threshold, retention, privacy mode, alert thresholds with a test notification, administrators, and the change log (claims, administrators, settings, deletions, reproductions, opened and exported sessions, draft searches, failure analyses, test notifications) | - |
 
 The tabs marked *-* work **without any logging** - install, open, read the
@@ -647,7 +647,7 @@ recordings, sessions and figures of other users.
 
 ## Agents
 
-When the [agent addon](https://github.com/abap2UI5-addons/abap-agent-runtime) is installed
+When the [agent addon](https://github.com/abap2UI5-addons/mcp-app-endpoint) is installed
 (detected by its class `z2ui5_cl_agent_settings` or its audit table
 `Z2UI5_T_14`), the Agents tab reads its audit log and settings - with
 dynamic SQL inside `TRY`, so there is no dependency either way:
