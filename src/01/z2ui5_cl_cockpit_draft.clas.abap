@@ -73,6 +73,24 @@ CLASS z2ui5_cl_cockpit_draft DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! per app. The app is taken from the serialized object graph - an
     "! estimate, see z2ui5_cl_cockpit_session=&gt;app_of. Reads every owner's
     "! drafts, reports sizes and class names only, never content.
+    "! The size of the draft table and whether its cleanup keeps up - one
+    "! COUNT and MIN over the table instead of the five statements of
+    "! get_info( ): the draft table has no index but its key, so every
+    "! statement over it is a scan, and on a big table a scan takes long.
+    "! Fills rows, oldest, expiry_hours, cutoff and check_backlog;
+    "! rows_expired only when there is a backlog.
+    CLASS-METHODS get_summary
+      RETURNING
+        VALUE(result) TYPE ty_s_info.
+
+    "! Drafts and owners written in the last minutes - one statement.
+    "! Fills rows_active and users_active.
+    CLASS-METHODS get_active
+      IMPORTING
+        active_minutes TYPE i DEFAULT 5
+      RETURNING
+        VALUE(result)  TYPE ty_s_info.
+
     CLASS-METHODS analyze
       IMPORTING
         max_rows      TYPE i DEFAULT 20000
@@ -93,6 +111,20 @@ CLASS z2ui5_cl_cockpit_draft DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The draft expiry in hours, as the framework computes it (default 4,
     "! or what the user exit sets).
+    "! A copy of a draft that belongs to uname - to take a session over: the
+    "! copy is a draft of its own with a new id, the state of the original,
+    "! no link back to the steps and the apps of the other user (those stay
+    "! his - the framework hands a draft to its owner only). Empty when the
+    "! draft is gone. No commit.
+    CLASS-METHODS copy_draft
+      IMPORTING
+        id            TYPE clike
+        uname         TYPE clike DEFAULT sy-uname
+      RETURNING
+        VALUE(result) TYPE string
+      RAISING
+        cx_static_check.
+
     CLASS-METHODS get_expiry_hours
       RETURNING
         VALUE(result) TYPE i.
@@ -110,6 +142,18 @@ CLASS z2ui5_cl_cockpit_draft DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PROTECTED SECTION.
 
   PRIVATE SECTION.
+
+    " the owners listed on the Drafts tab, the biggest first
+    CONSTANTS c_max_users TYPE i VALUE 500.
+
+    "! Whether the oldest draft is a day past the expiry - a cleanup that
+    "! does not keep up.
+    CLASS-METHODS backlog_of
+      IMPORTING
+        oldest        TYPE timestampl
+        expiry_hours  TYPE i
+      RETURNING
+        VALUE(result) TYPE abap_bool.
 
     CLASS-METHODS count_rows
       IMPORTING
@@ -148,42 +192,55 @@ CLASS z2ui5_cl_cockpit_draft IMPLEMENTATION.
     result-cutoff = z2ui5_cl_cockpit_setup=>ts_text( lv_cutoff ).
     DATA(lv_active) = z2ui5_cl_cockpit_setup=>now_minus_seconds( active_minutes * 60 ).
 
+    " three statements over the table, each a scan (no index but the key):
+    " the owners with count, oldest and newest - rows, oldest and newest of
+    " the whole table follow from it - and the two counts by age
     TRY.
-        result-rows = count_rows( ).
-        result-rows_expired = count_rows( lv_cutoff ).
-        result-rows_active = result-rows - count_rows( lv_active ).
-
-        SELECT MIN( timestampl ), MAX( timestampl ) FROM (lv_tab)
-          INTO (@lv_min, @lv_max).                      "#EC CI_NOWHERE
-
         SELECT uname, COUNT( * ) AS cnt, MIN( timestampl ) AS oldest, MAX( timestampl ) AS newest
           FROM (lv_tab)
           GROUP BY uname
           INTO CORRESPONDING FIELDS OF TABLE @lt_grp.   "#EC CI_NOWHERE
+        result-rows_expired = count_rows( lv_cutoff ).
         result-check_readable = abap_true.
       CATCH cx_root INTO DATA(lx).
         result-error = lx->get_text( ).
         RETURN.
     ENDTRY.
 
-    result-oldest = z2ui5_cl_cockpit_setup=>ts_text( lv_min ).
-    result-newest = z2ui5_cl_cockpit_setup=>ts_text( lv_max ).
-    result-users  = lines( lt_grp ).
-    " expired rows that are still there mean nobody deletes them - the
-    " framework cleans up on its own, so a backlog of more than a day's
-    " worth points at a failing cleanup
-    result-check_backlog = xsdbool( result-rows_expired > 0
-        AND lv_min < z2ui5_cl_cockpit_setup=>now_minus_seconds( ( result-expiry_hours + 24 ) * 3600 ) ).
-
     LOOP AT lt_grp INTO DATA(ls_grp).
+      result-rows = result-rows + ls_grp-cnt.
+      IF lv_min IS INITIAL OR ls_grp-oldest < lv_min.
+        lv_min = ls_grp-oldest.
+      ENDIF.
+      IF ls_grp-newest > lv_max.
+        lv_max = ls_grp-newest.
+      ENDIF.
       IF ls_grp-newest >= lv_active.
         result-users_active = result-users_active + 1.
       ENDIF.
     ENDLOOP.
+    TRY.
+        result-rows_active = result-rows - count_rows( lv_active ).
+      CATCH cx_root ##NO_HANDLER.
+        " the figure stays 0 - the rest of the tab is shown
+    ENDTRY.
+
+    result-oldest = z2ui5_cl_cockpit_setup=>ts_text( lv_min ).
+    result-newest = z2ui5_cl_cockpit_setup=>ts_text( lv_max ).
+    result-users  = lines( lt_grp ).
+    result-check_backlog = backlog_of( oldest       = lv_min
+                                       expiry_hours = result-expiry_hours ).
+    IF result-rows_expired = 0.
+      result-check_backlog = abap_false.
+    ENDIF.
 
     SORT lt_grp BY cnt DESCENDING.
     DATA(lv_privacy) = z2ui5_cl_cockpit_setup=>check_privacy( ).
     LOOP AT lt_grp INTO ls_grp.
+      " a table of thousands of owners helps nobody - the biggest ones
+      IF sy-tabix > c_max_users.
+        EXIT.
+      ENDIF.
       DATA(ls_user) = VALUE ty_s_user( drafts = ls_grp-cnt
                                        oldest = z2ui5_cl_cockpit_setup=>ts_text( ls_grp-oldest )
                                        newest = z2ui5_cl_cockpit_setup=>ts_text( ls_grp-newest ) ).
@@ -194,6 +251,77 @@ CLASS z2ui5_cl_cockpit_draft IMPLEMENTATION.
       ENDIF.
       APPEND ls_user TO result-t_user.
     ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD get_summary.
+
+    DATA lv_min TYPE timestampl.
+    DATA lv_rows TYPE i.
+    DATA lv_tab TYPE string.
+
+    lv_tab = z2ui5_cl_cockpit_inst=>obj_name( c_table ).
+    result-expiry_hours = get_expiry_hours( ).
+    DATA(lv_cutoff) = cutoff( ).
+    result-cutoff = z2ui5_cl_cockpit_setup=>ts_text( lv_cutoff ).
+
+    TRY.
+        SELECT COUNT( * ), MIN( timestampl ) FROM (lv_tab)
+          INTO (@lv_rows, @lv_min).                     "#EC CI_NOWHERE
+        result-rows = lv_rows.
+        result-check_readable = abap_true.
+        result-check_backlog = backlog_of( oldest       = lv_min
+                                           expiry_hours = result-expiry_hours ).
+        " the second scan only when it says something: how many are behind
+        IF result-check_backlog = abap_true.
+          result-rows_expired = count_rows( lv_cutoff ).
+        ENDIF.
+      CATCH cx_root INTO DATA(lx).
+        result-error = lx->get_text( ).
+        RETURN.
+    ENDTRY.
+    result-oldest = z2ui5_cl_cockpit_setup=>ts_text( lv_min ).
+
+  ENDMETHOD.
+
+  METHOD get_active.
+
+    TYPES:
+      BEGIN OF ty_s_grp,
+        uname TYPE c LENGTH 32,
+        cnt   TYPE i,
+      END OF ty_s_grp.
+    DATA lt_grp TYPE STANDARD TABLE OF ty_s_grp WITH EMPTY KEY.
+    DATA lv_tab TYPE string.
+
+    lv_tab = z2ui5_cl_cockpit_inst=>obj_name( c_table ).
+    DATA(lv_active) = z2ui5_cl_cockpit_setup=>now_minus_seconds( active_minutes * 60 ).
+    TRY.
+        SELECT uname, COUNT( * ) AS cnt FROM (lv_tab)
+          WHERE timestampl >= @lv_active
+          GROUP BY uname
+          INTO CORRESPONDING FIELDS OF TABLE @lt_grp.
+        result-check_readable = abap_true.
+      CATCH cx_root INTO DATA(lx).
+        result-error = lx->get_text( ).
+        RETURN.
+    ENDTRY.
+    LOOP AT lt_grp INTO DATA(ls_grp).
+      result-rows_active = result-rows_active + ls_grp-cnt.
+    ENDLOOP.
+    result-users_active = lines( lt_grp ).
+
+  ENDMETHOD.
+
+  METHOD backlog_of.
+
+    " expired rows that are still there a day after their expiry mean
+    " nobody deletes them - the framework cleans up on its own, so such a
+    " backlog points at a failing cleanup
+    IF oldest IS INITIAL.
+      RETURN.
+    ENDIF.
+    result = xsdbool( oldest < z2ui5_cl_cockpit_setup=>now_minus_seconds( ( expiry_hours + 24 ) * 3600 ) ).
 
   ENDMETHOD.
 
@@ -279,6 +407,43 @@ CLASS z2ui5_cl_cockpit_draft IMPLEMENTATION.
     IF result < 0.
       result = 0.
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD copy_draft.
+
+    DATA lr_row TYPE REF TO data.
+    DATA lv_ts TYPE timestampl.
+    " named like no column - the 7.02 downport drops the @
+    DATA lv_key TYPE c LENGTH 32.
+    FIELD-SYMBOLS <ls_row> TYPE any.
+    FIELD-SYMBOLS <lv_field> TYPE any.
+
+    DATA(lv_tab) = z2ui5_cl_cockpit_inst=>obj_name( c_table ).
+    CREATE DATA lr_row TYPE (lv_tab).
+    ASSIGN lr_row->* TO <ls_row>.
+    lv_key = id.
+    SELECT SINGLE id, id_prev, id_prev_app, id_prev_app_stack, uname, timestampl, data FROM (lv_tab)
+      WHERE id = @lv_key
+      INTO CORRESPONDING FIELDS OF @<ls_row>.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    result = cl_system_uuid=>create_uuid_c32_static( ).
+    GET TIME STAMP FIELD lv_ts.
+    ASSIGN COMPONENT `ID` OF STRUCTURE <ls_row> TO <lv_field>.
+    <lv_field> = result.
+    ASSIGN COMPONENT `UNAME` OF STRUCTURE <ls_row> TO <lv_field>.
+    <lv_field> = to_upper( uname ).
+    ASSIGN COMPONENT `TIMESTAMPL` OF STRUCTURE <ls_row> TO <lv_field>.
+    <lv_field> = lv_ts.
+    ASSIGN COMPONENT `ID_PREV` OF STRUCTURE <ls_row> TO <lv_field>.
+    CLEAR <lv_field>.
+    ASSIGN COMPONENT `ID_PREV_APP` OF STRUCTURE <ls_row> TO <lv_field>.
+    CLEAR <lv_field>.
+    ASSIGN COMPONENT `ID_PREV_APP_STACK` OF STRUCTURE <ls_row> TO <lv_field>.
+    CLEAR <lv_field>.
+    INSERT (lv_tab) FROM @<ls_row>.
 
   ENDMETHOD.
 

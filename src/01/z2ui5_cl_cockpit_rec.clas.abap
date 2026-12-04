@@ -45,6 +45,9 @@ CLASS z2ui5_cl_cockpit_rec DEFINITION PUBLIC FINAL CREATE PUBLIC.
         check_error    TYPE abap_bool,
         error_text     TYPE string,
         error_class    TYPE string,
+        " not the core's: the location z2ui5_cl_cockpit_track found for the
+        " roundtrip (loc_attr), empty when none is set up
+        location       TYPE string,
       END OF ty_s_roundtrip.
 
     "! Persist one roundtrip according to the settings, and commit. A sticky
@@ -61,6 +64,15 @@ CLASS z2ui5_cl_cockpit_rec DEFINITION PUBLIC FINAL CREATE PUBLIC.
         is_roundtrip TYPE ty_s_roundtrip
       RAISING
         cx_static_check.
+
+    "! An error an app caught and showed itself (z2ui5_cl_cockpit_error) -
+    "! the roundtrip succeeded, so the monitor counts it without the error.
+    "! This adds the error to the figures of its hour (no roundtrip more) and
+    "! writes the raw log row. No commit: it runs in the app's roundtrip,
+    "! which the framework commits. Never raises.
+    CLASS-METHODS record_error
+      IMPORTING
+        is_roundtrip TYPE ty_s_roundtrip.
 
   PROTECTED SECTION.
 
@@ -86,7 +98,17 @@ CLASS z2ui5_cl_cockpit_rec DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING
         is_rt    TYPE ty_s_roundtrip
         day      TYPE clike
-        user_key TYPE clike.
+        user_key TYPE clike
+        weight   TYPE i.
+
+    "! The figures per UTC day, app and location (Z2UI5_T_38) - only for a
+    "! roundtrip with a location.
+    CLASS-METHODS write_loc
+      IMPORTING
+        is_rt  TYPE ty_s_roundtrip
+        day    TYPE clike
+        weight TYPE i
+        slow   TYPE abap_bool.
 
     CLASS-METHODS write_log
       IMPORTING
@@ -150,7 +172,15 @@ CLASS z2ui5_cl_cockpit_rec IMPLEMENTATION.
         LOOP AT lt_buffer INTO DATA(ls_buffered).
           write( ls_buffered ).
         ENDLOOP.
-        write( is_roundtrip ).
+        " the location of the roundtrip and the cleanup of the draft table -
+        " in this LUW, which holds nothing of the app
+        DATA(ls_rt) = is_roundtrip.
+        ls_rt-location = z2ui5_cl_cockpit_track=>on_roundtrip( app           = is_roundtrip-app
+                                                               draft_id      = is_roundtrip-draft_id
+                                                               draft_id_prev = is_roundtrip-draft_id_prev
+                                                               uname         = is_roundtrip-uname
+                                                               check_error   = is_roundtrip-check_error )-location.
+        write( ls_rt ).
         COMMIT WORK.
       CATCH cx_root.
         " never break an app because of the monitor - and the LUW held
@@ -213,7 +243,12 @@ CLASS z2ui5_cl_cockpit_rec IMPLEMENTATION.
                                                           day   = lv_day ).
     write_user( is_rt    = ls_rt
                 day      = lv_day
-                user_key = lv_user_key ).
+                user_key = lv_user_key
+                weight   = lv_weight ).
+    write_loc( is_rt  = ls_rt
+               day    = lv_day
+               weight = lv_weight
+               slow   = lv_slow ).
 
     IF ls_rt-check_error = abap_true OR lv_slow = abap_true.
       write_log( is_rt    = ls_rt
@@ -373,14 +408,49 @@ CLASS z2ui5_cl_cockpit_rec IMPLEMENTATION.
     DATA(lv_now) = z2ui5_cl_cockpit_setup=>now( ).
 
     IF user_key IS NOT INITIAL.
-      ls_usr-utc_day    = day.
-      ls_usr-app        = lv_app.
-      ls_usr-user_key   = user_key.
-      ls_usr-first_seen = lv_now.
-      " a duplicate key is the normal case - the user was counted already
-      INSERT z2ui5_t_27 FROM @ls_usr ##SUBRC_OK.
+      " lock-free like the hour rows: add to the row of the user, day and
+      " app, create it when there is none, add once more when another work
+      " process created it in between
+      DATA(lv_day) = CONV z2ui5_t_27-utc_day( day ).
+      DATA(lv_key) = CONV z2ui5_t_27-user_key( user_key ).
+      DATA(lv_cnt) = weight.
+      DATA(lv_err) = COND i( WHEN is_rt-check_error = abap_true THEN 1 ).
+      DATA(lv_ms) = sum_inc( val    = is_rt-ms_total
+                             weight = weight ).
+      DATA(lv_loc) = CONV z2ui5_t_27-loc_id( is_rt-location ).
+      DO 2 TIMES.
+        UPDATE z2ui5_t_27
+          SET cnt       = cnt + @lv_cnt,
+              cnt_err   = cnt_err + @lv_err,
+              ms_sum    = ms_sum + @lv_ms,
+              last_seen = @lv_now,
+              loc_id    = @lv_loc
+          WHERE utc_day  = @lv_day
+            AND app      = @lv_app
+            AND user_key = @lv_key.
+        IF sy-dbcnt > 0.
+          EXIT.
+        ENDIF.
+        ls_usr = VALUE #( utc_day    = lv_day
+                          app        = lv_app
+                          user_key   = lv_key
+                          first_seen = lv_now
+                          last_seen  = lv_now
+                          cnt        = lv_cnt
+                          cnt_err    = lv_err
+                          ms_sum     = lv_ms
+                          loc_id     = lv_loc ).
+        INSERT z2ui5_t_27 FROM @ls_usr.
+        IF sy-subrc = 0.
+          EXIT.
+        ENDIF.
+      ENDDO.
     ENDIF.
 
+    " an error the app caught counts in the figures, not as activity
+    IF weight = 0.
+      RETURN.
+    ENDIF.
     ls_act-user_key  = user_key.
     ls_act-app       = lv_app.
     ls_act-last_seen = lv_now.
@@ -388,6 +458,87 @@ CLASS z2ui5_cl_cockpit_rec IMPLEMENTATION.
     " column CNT stays empty: the row is replaced per roundtrip and the Live
     " tab counts rows (users), never roundtrips - the column is unused
     MODIFY z2ui5_t_20 FROM @ls_act.
+
+  ENDMETHOD.
+
+  METHOD write_loc.
+
+    DATA ls_loc TYPE z2ui5_t_38.
+    IF is_rt-location IS INITIAL.
+      RETURN.
+    ENDIF.
+    DATA(lv_day) = CONV z2ui5_t_38-utc_day( day ).
+    DATA(lv_app) = CONV z2ui5_t_38-app( is_rt-app ).
+    DATA(lv_loc) = CONV z2ui5_t_38-loc_id( is_rt-location ).
+    DATA(lv_cnt) = weight.
+    DATA(lv_err) = COND i( WHEN is_rt-check_error = abap_true THEN 1 ).
+    DATA(lv_slow) = COND i( WHEN slow = abap_true THEN weight ).
+    DATA(lv_ms) = sum_inc( val    = is_rt-ms_total
+                           weight = weight ).
+    DO 2 TIMES.
+      UPDATE z2ui5_t_38
+        SET cnt      = cnt + @lv_cnt,
+            cnt_err  = cnt_err + @lv_err,
+            cnt_slow = cnt_slow + @lv_slow,
+            ms_sum   = ms_sum + @lv_ms
+        WHERE utc_day = @lv_day
+          AND app     = @lv_app
+          AND loc_id  = @lv_loc.
+      IF sy-dbcnt > 0.
+        EXIT.
+      ENDIF.
+      ls_loc = VALUE #( utc_day  = lv_day
+                        app      = lv_app
+                        loc_id   = lv_loc
+                        cnt      = lv_cnt
+                        cnt_err  = lv_err
+                        cnt_slow = lv_slow
+                        ms_sum   = lv_ms ).
+      INSERT z2ui5_t_38 FROM @ls_loc.
+      IF sy-subrc = 0.
+        EXIT.
+      ENDIF.
+    ENDDO.
+
+  ENDMETHOD.
+
+  METHOD record_error.
+
+    TRY.
+        DATA(ls_set) = z2ui5_cl_cockpit_setup=>get( ).
+        IF ls_set-mode = z2ui5_cl_cockpit_setup=>cs_mode-off.
+          RETURN.
+        ENDIF.
+        DATA(ls_rt) = is_roundtrip.
+        ls_rt-check_error = abap_true.
+        ls_rt-app = to_upper( ls_rt-app ).
+        IF ls_rt-timestampl IS INITIAL.
+          ls_rt-timestampl = z2ui5_cl_cockpit_setup=>now( ).
+        ENDIF.
+        DATA(lv_day) = z2ui5_cl_cockpit_setup=>day_of( ls_rt-timestampl ).
+        " weight 0: the error counts, the roundtrip was counted by the monitor
+        write_agg( is_rt  = ls_rt
+                   day    = lv_day
+                   hour   = z2ui5_cl_cockpit_setup=>hour_of( ls_rt-timestampl )
+                   weight = 0
+                   slow   = abap_false ).
+        DATA(lv_user_key) = z2ui5_cl_cockpit_setup=>user_key( uname = ls_rt-uname
+                                                              day   = lv_day ).
+        write_user( is_rt    = ls_rt
+                    day      = lv_day
+                    user_key = lv_user_key
+                    weight   = 0 ).
+        write_loc( is_rt  = ls_rt
+                   day    = lv_day
+                   weight = 0
+                   slow   = abap_false ).
+        write_log( is_rt    = ls_rt
+                   day      = lv_day
+                   user_key = lv_user_key
+                   slow     = abap_false ).
+      CATCH cx_root ##NO_HANDLER.
+        " the error popup must show, whatever the log does
+    ENDTRY.
 
   ENDMETHOD.
 
@@ -421,6 +572,7 @@ CLASS z2ui5_cl_cockpit_rec IMPLEMENTATION.
     ls_log-error_class    = is_rt-error_class.
     ls_log-error_head     = first_line( is_rt-error_text ).
     ls_log-error_text     = is_rt-error_text.
+    ls_log-loc_id         = is_rt-location.
 
     INSERT z2ui5_t_25 FROM @ls_log.
 

@@ -64,7 +64,69 @@ CLASS z2ui5_cl_cockpit_setup DEFINITION PUBLIC FINAL CREATE PUBLIC.
         wire_days          TYPE i,
         " the UTC day the own tables were last purged by the monitor
         last_purge         TYPE string,
+        " drafts of a session: FRAMEWORK (abap2UI5 keeps clean_keep per
+        " chain), NEVER (all until they expire), APP_SWITCH (the cockpit
+        " deletes the steps behind when the user changes the app) or APPS
+        " (... when the user enters one of clean_apps) - z2ui5_cl_cockpit_track
+        clean_mode         TYPE string,
+        " what z2ui5_cl_cockpit_exit=>apply( ) hands abap2UI5 as
+        " draft_keep_per_chain - 0 with clean_mode NEVER
+        clean_keep         TYPE i,
+        " clean_mode APPS: the app classes, comma separated, upper case
+        clean_apps         TYPE string,
+        " who sees the details of an error: ALL, or LISTED - only the users of
+        " role ERR_DETAIL (z2ui5_cl_cockpit_exit, z2ui5_cl_cockpit_error)
+        err_details        TYPE string,
+        " the attribute of the apps that names the location (site,
+        " warehouse), e.g. MV_LGNUM - read from the draft, empty is off
+        loc_attr           TYPE string,
+        " how many steps of the user a reported problem keeps
+        actions_max        TYPE i,
+        " a problem marked done is deleted after this many days
+        problem_days       TYPE i,
+        " Jira: the HTTP destination (SM59 / communication arrangement),
+        " empty switches the ticket off unless a z2ui5_if_cockpit_ticket
+        " class is installed
+        jira_dest          TYPE string,
+        jira_project       TYPE string,
+        jira_type          TYPE string,
+        " the address a ticket key is shown under, e.g.
+        " https://example.atlassian.net/browse/
+        jira_browse        TYPE string,
       END OF ty_s_settings.
+
+    CONSTANTS:
+      BEGIN OF cs_clean,
+        framework  TYPE string VALUE `FRAMEWORK`,
+        never      TYPE string VALUE `NEVER`,
+        app_switch TYPE string VALUE `APP_SWITCH`,
+        apps       TYPE string VALUE `APPS`,
+      END OF cs_clean.
+
+    CONSTANTS:
+      BEGIN OF cs_details,
+        all    TYPE string VALUE `ALL`,
+        listed TYPE string VALUE `LISTED`,
+      END OF cs_details.
+
+    " The roles kept in Z2UI5_T_34, next to the administrators.
+    CONSTANTS:
+      BEGIN OF cs_role,
+        " sees the reported problems of its scope (a location or *)
+        lead   TYPE string VALUE `LEAD`,
+        " sees the details of an error (err_details LISTED)
+        detail TYPE string VALUE `ERR_DETAIL`,
+      END OF cs_role.
+
+    TYPES:
+      BEGIN OF ty_s_member,
+        role       TYPE string,
+        uname      TYPE string,
+        scope      TYPE string,
+        created_by TYPE string,
+        created_at TYPE string,
+      END OF ty_s_member.
+    TYPES ty_t_member TYPE STANDARD TABLE OF ty_s_member WITH EMPTY KEY.
 
     TYPES ty_t_names TYPE STANDARD TABLE OF string WITH EMPTY KEY.
 
@@ -108,6 +170,42 @@ CLASS z2ui5_cl_cockpit_setup DEFINITION PUBLIC FINAL CREATE PUBLIC.
         VALUE(result) TYPE abap_bool.
 
     CLASS-METHODS get_admins
+      RETURNING
+        VALUE(result) TYPE ty_t_names.
+
+    "! The users of a role, or of all roles.
+    CLASS-METHODS get_members
+      IMPORTING
+        role          TYPE clike OPTIONAL
+      RETURNING
+        VALUE(result) TYPE ty_t_member.
+
+    "! The scopes a user has in a role - empty when the user has not got it.
+    CLASS-METHODS get_scopes
+      IMPORTING
+        role          TYPE clike
+        uname         TYPE clike DEFAULT sy-uname
+      RETURNING
+        VALUE(result) TYPE ty_t_names.
+
+    "! Give a user a role, for a scope (a location, * for all). No commit.
+    CLASS-METHODS add_member
+      IMPORTING
+        role  TYPE clike
+        uname TYPE clike
+        scope TYPE clike DEFAULT `*`.
+
+    "! Take a role away. No commit.
+    CLASS-METHODS remove_member
+      IMPORTING
+        role  TYPE clike
+        uname TYPE clike
+        scope TYPE clike DEFAULT `*`.
+
+    "! The app classes of a comma separated list, upper case, no blanks.
+    CLASS-METHODS split_list
+      IMPORTING
+        val           TYPE clike
       RETURNING
         VALUE(result) TYPE ty_t_names.
 
@@ -285,6 +383,23 @@ CLASS z2ui5_cl_cockpit_setup DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING
         cs_set TYPE ty_s_settings.
 
+    "! The settings added with the problem desk, the cleanup and the
+    "! locations - get( ) hands them the rows its CASE does not know.
+    CLASS-METHODS read_more
+      IMPORTING
+        name   TYPE clike
+        value  TYPE clike
+      CHANGING
+        cs_set TYPE ty_s_settings.
+
+    CLASS-METHODS save_more
+      IMPORTING
+        is_set TYPE ty_s_settings.
+
+    CLASS-METHODS check_more
+      CHANGING
+        cs_set TYPE ty_s_settings.
+
     CLASS-METHODS to_int
       IMPORTING
         val           TYPE clike
@@ -363,6 +478,10 @@ CLASS z2ui5_cl_cockpit_setup IMPLEMENTATION.
                                      fallback = result-wire_days ).
         WHEN `LAST_PURGE`.
           result-last_purge = ls_row-value.
+        WHEN OTHERS.
+          read_more( EXPORTING name  = ls_row-name
+                               value = ls_row-value
+                     CHANGING  cs_set = result ).
       ENDCASE.
     ENDLOOP.
 
@@ -388,7 +507,13 @@ CLASS z2ui5_cl_cockpit_setup IMPLEMENTATION.
                       alert_p95_ms       = 2000
                       alert_min_cnt      = 20
                       alert_hours        = 1
-                      wire_days          = 2 ).
+                      wire_days          = 2
+                      clean_mode         = cs_clean-framework
+                      clean_keep         = 2
+                      err_details        = cs_details-all
+                      actions_max        = 20
+                      problem_days       = 30
+                      jira_type          = `Task` ).
 
   ENDMETHOD.
 
@@ -425,6 +550,7 @@ CLASS z2ui5_cl_cockpit_setup IMPLEMENTATION.
               value = |{ ls_set-alert_hours }| ).
     row_save( name  = `WIRE_DAYS`
               value = |{ ls_set-wire_days }| ).
+    save_more( ls_set ).
 
     reset_buffer( ).
 
@@ -668,6 +794,7 @@ CLASS z2ui5_cl_cockpit_setup IMPLEMENTATION.
       cs_set-model_warn_kb = c_max_kb.
     ENDIF.
     check_alerts( CHANGING cs_set = cs_set ).
+    check_more( CHANGING cs_set = cs_set ).
     " 0 is off, as with the alert thresholds - only a negative value is wrong
     IF cs_set-wire_days < 0.
       cs_set-wire_days = ls_def-wire_days.
@@ -704,6 +831,200 @@ CLASS z2ui5_cl_cockpit_setup IMPLEMENTATION.
     IF cs_set-alert_hours < 0 OR cs_set-alert_hours > 23.
       cs_set-alert_hours = ls_def-alert_hours.
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD read_more.
+
+    CASE name.
+      WHEN `CLEAN_MODE`.
+        cs_set-clean_mode = value.
+      WHEN `CLEAN_KEEP`.
+        cs_set-clean_keep = to_int( val      = value
+                                    fallback = cs_set-clean_keep ).
+      WHEN `CLEAN_APPS`.
+        cs_set-clean_apps = value.
+      WHEN `ERR_DETAILS`.
+        cs_set-err_details = value.
+      WHEN `LOC_ATTR`.
+        cs_set-loc_attr = value.
+      WHEN `ACTIONS_MAX`.
+        cs_set-actions_max = to_int( val      = value
+                                     fallback = cs_set-actions_max ).
+      WHEN `PROBLEM_DAYS`.
+        cs_set-problem_days = to_int( val      = value
+                                      fallback = cs_set-problem_days ).
+      WHEN `JIRA_DEST`.
+        cs_set-jira_dest = value.
+      WHEN `JIRA_PROJECT`.
+        cs_set-jira_project = value.
+      WHEN `JIRA_TYPE`.
+        cs_set-jira_type = value.
+      WHEN `JIRA_BROWSE`.
+        cs_set-jira_browse = value.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD save_more.
+
+    row_save( name  = `CLEAN_MODE`
+              value = is_set-clean_mode ).
+    row_save( name  = `CLEAN_KEEP`
+              value = |{ is_set-clean_keep }| ).
+    row_save( name  = `CLEAN_APPS`
+              value = is_set-clean_apps ).
+    row_save( name  = `ERR_DETAILS`
+              value = is_set-err_details ).
+    row_save( name  = `LOC_ATTR`
+              value = is_set-loc_attr ).
+    row_save( name  = `ACTIONS_MAX`
+              value = |{ is_set-actions_max }| ).
+    row_save( name  = `PROBLEM_DAYS`
+              value = |{ is_set-problem_days }| ).
+    row_save( name  = `JIRA_DEST`
+              value = is_set-jira_dest ).
+    row_save( name  = `JIRA_PROJECT`
+              value = is_set-jira_project ).
+    row_save( name  = `JIRA_TYPE`
+              value = is_set-jira_type ).
+    row_save( name  = `JIRA_BROWSE`
+              value = is_set-jira_browse ).
+
+  ENDMETHOD.
+
+  METHOD check_more.
+
+    DATA(ls_def) = get_default( ).
+
+    cs_set-clean_mode = to_upper( condense( cs_set-clean_mode ) ).
+    IF cs_set-clean_mode <> cs_clean-framework AND cs_set-clean_mode <> cs_clean-never
+        AND cs_set-clean_mode <> cs_clean-app_switch AND cs_set-clean_mode <> cs_clean-apps.
+      cs_set-clean_mode = ls_def-clean_mode.
+    ENDIF.
+    " what abap2UI5 accepts: below 2 it raises to 2, above 50 it cuts
+    IF cs_set-clean_keep < 2 OR cs_set-clean_keep > 50.
+      cs_set-clean_keep = ls_def-clean_keep.
+    ENDIF.
+    cs_set-clean_apps = concat_lines_of( table = split_list( cs_set-clean_apps )
+                                         sep   = `,` ).
+    cs_set-err_details = to_upper( condense( cs_set-err_details ) ).
+    IF cs_set-err_details <> cs_details-all AND cs_set-err_details <> cs_details-listed.
+      cs_set-err_details = ls_def-err_details.
+    ENDIF.
+    " an attribute name: letters, digits and underscores, upper case
+    cs_set-loc_attr = to_upper( condense( val = cs_set-loc_attr
+                                          del = ` ` ) ).
+    IF cs_set-loc_attr IS NOT INITIAL AND NOT matches( val   = cs_set-loc_attr
+                                                       regex = `[A-Z][A-Z0-9_]{0,29}` ).
+      CLEAR cs_set-loc_attr.
+    ENDIF.
+    IF cs_set-actions_max < 1 OR cs_set-actions_max > 200.
+      cs_set-actions_max = ls_def-actions_max.
+    ENDIF.
+    cs_set-problem_days = days_in_range( val      = cs_set-problem_days
+                                         fallback = ls_def-problem_days ).
+    cs_set-jira_dest = condense( cs_set-jira_dest ).
+    cs_set-jira_project = to_upper( condense( cs_set-jira_project ) ).
+    cs_set-jira_type = condense( cs_set-jira_type ).
+    IF cs_set-jira_type IS INITIAL.
+      cs_set-jira_type = ls_def-jira_type.
+    ENDIF.
+    cs_set-jira_browse = condense( cs_set-jira_browse ).
+
+  ENDMETHOD.
+
+  METHOD split_list.
+
+    DATA lt_part TYPE ty_t_names.
+    DATA(lv_list) = replace( val  = to_upper( val )
+                             sub  = `;`
+                             with = `,`
+                             occ  = 0 ).
+    SPLIT lv_list AT `,` INTO TABLE lt_part.
+    LOOP AT lt_part INTO DATA(lv_part).
+      lv_part = condense( val = lv_part
+                          del = ` ` ).
+      IF lv_part IS NOT INITIAL AND NOT line_exists( result[ table_line = lv_part ] ).
+        APPEND lv_part TO result.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD get_members.
+
+    DATA lt_rows TYPE STANDARD TABLE OF z2ui5_t_34 WITH EMPTY KEY.
+    DATA(lv_role) = CONV z2ui5_t_34-role_id( to_upper( role ) ).
+    TRY.
+        IF lv_role IS INITIAL.
+          SELECT * FROM z2ui5_t_34
+            ORDER BY PRIMARY KEY
+            INTO TABLE @lt_rows.
+        ELSE.
+          SELECT * FROM z2ui5_t_34
+            WHERE role_id = @lv_role
+            ORDER BY PRIMARY KEY
+            INTO TABLE @lt_rows.
+        ENDIF.
+      CATCH cx_root ##NO_HANDLER.
+        " a table that is not there yet (half-imported addon) has no members
+    ENDTRY.
+    LOOP AT lt_rows INTO DATA(ls_row).
+      APPEND VALUE #( role       = ls_row-role_id
+                      uname      = ls_row-uname
+                      scope      = ls_row-role_scope
+                      created_by = ls_row-created_by
+                      created_at = ts_text( ls_row-created_at ) ) TO result.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD get_scopes.
+
+    DATA lt_scope TYPE STANDARD TABLE OF z2ui5_t_34-role_scope WITH EMPTY KEY.
+    DATA(lv_role) = CONV z2ui5_t_34-role_id( to_upper( role ) ).
+    DATA(lv_user) = CONV z2ui5_t_34-uname( to_upper( uname ) ).
+    TRY.
+        SELECT role_scope FROM z2ui5_t_34
+          WHERE role_id = @lv_role
+            AND uname   = @lv_user
+          INTO TABLE @lt_scope.
+      CATCH cx_root ##NO_HANDLER.
+    ENDTRY.
+    LOOP AT lt_scope INTO DATA(lv_scope).
+      APPEND CONV string( lv_scope ) TO result.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD add_member.
+
+    DATA ls_row TYPE z2ui5_t_34.
+    ls_row-role_id    = to_upper( condense( role ) ).
+    ls_row-uname      = to_upper( condense( uname ) ).
+    ls_row-role_scope = to_upper( condense( scope ) ).
+    IF ls_row-role_scope IS INITIAL.
+      ls_row-role_scope = `*`.
+    ENDIF.
+    IF ls_row-role_id IS INITIAL OR ls_row-uname IS INITIAL.
+      RETURN.
+    ENDIF.
+    ls_row-created_by = sy-uname.
+    ls_row-created_at = now( ).
+    MODIFY z2ui5_t_34 FROM @ls_row.
+
+  ENDMETHOD.
+
+  METHOD remove_member.
+
+    DATA(lv_role) = CONV z2ui5_t_34-role_id( to_upper( condense( role ) ) ).
+    DATA(lv_user) = CONV z2ui5_t_34-uname( to_upper( condense( uname ) ) ).
+    DATA(lv_scope) = CONV z2ui5_t_34-role_scope( to_upper( condense( scope ) ) ).
+    DELETE FROM z2ui5_t_34
+      WHERE role_id    = @lv_role
+        AND uname      = @lv_user
+        AND role_scope = @lv_scope.
 
   ENDMETHOD.
 

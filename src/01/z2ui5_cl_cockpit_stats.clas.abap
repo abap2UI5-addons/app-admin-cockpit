@@ -604,7 +604,8 @@ CLASS z2ui5_cl_cockpit_stats IMPLEMENTATION.
                                WHEN result-p95_ms >= lv_slow / 2 THEN `Critical`
                                ELSE `Good` ).
 
-    DATA(ls_draft) = z2ui5_cl_cockpit_draft=>get_info( ).
+    " the size only - one statement over the draft table, not get_info( )
+    DATA(ls_draft) = z2ui5_cl_cockpit_draft=>get_summary( ).
     result-drafts = ls_draft-rows.
     result-drafts_state = COND #( WHEN ls_draft-check_backlog = abap_true THEN `Critical`
                                   ELSE `Neutral` ).
@@ -1067,7 +1068,7 @@ CLASS z2ui5_cl_cockpit_stats IMPLEMENTATION.
     result = hints_of( it_new   = lt_new
                        it_old   = lt_old
                        is_set   = z2ui5_cl_cockpit_setup=>get( )
-                       is_draft = z2ui5_cl_cockpit_draft=>get_info( ) ).
+                       is_draft = z2ui5_cl_cockpit_draft=>get_summary( ) ).
 
   ENDMETHOD.
 
@@ -1217,7 +1218,7 @@ CLASS z2ui5_cl_cockpit_stats IMPLEMENTATION.
     DATA lt_act TYPE STANDARD TABLE OF ty_s_act WITH EMPTY KEY.
 
     result-minutes = minutes.
-    DATA(ls_draft) = z2ui5_cl_cockpit_draft=>get_info( minutes ).
+    DATA(ls_draft) = z2ui5_cl_cockpit_draft=>get_active( minutes ).
     result-sessions = ls_draft-rows_active.
     result-users    = ls_draft-users_active.
 

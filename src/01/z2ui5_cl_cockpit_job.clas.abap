@@ -25,6 +25,9 @@ CLASS z2ui5_cl_cockpit_job DEFINITION PUBLIC FINAL CREATE PUBLIC.
         aud_deleted    TYPE i,
         alr_deleted    TYPE i,
         wir_deleted    TYPE i,
+        trk_deleted    TYPE i,
+        loc_deleted    TYPE i,
+        prb_deleted    TYPE i,
         alerts         TYPE z2ui5_cl_cockpit_alert=>ty_s_run,
         message        TYPE string,
       END OF ty_s_result.
@@ -72,7 +75,8 @@ CLASS z2ui5_cl_cockpit_job IMPLEMENTATION.
         lv_purged = |{ result-log_deleted } log rows, { result-agg_deleted } aggregate rows, | &&
                     |{ result-usr_deleted } user rows, { result-act_deleted } activity rows, | &&
                     |{ result-aud_deleted } change log rows, { result-alr_deleted } alert history rows, | &&
-                    |{ result-wir_deleted } recorded roundtrips past retention|.
+                    |{ result-wir_deleted } recorded roundtrips, { result-loc_deleted } location rows, | &&
+                    |{ result-trk_deleted } session track rows, { result-prb_deleted } closed problems past retention|.
       CATCH cx_root INTO DATA(lx_purge).
         ROLLBACK WORK.                                   "#EC CI_ROLLBACK
         CLEAR result.
@@ -147,6 +151,13 @@ CLASS z2ui5_cl_cockpit_job IMPLEMENTATION.
     DATA(lv_wir_ts) = z2ui5_cl_cockpit_setup=>now_minus_days( ls_set-wire_days ).
     DELETE FROM z2ui5_t_28 WHERE timestampl < @lv_wir_ts.
     result-wir_deleted = sy-dbcnt.
+    " the usage per location is an aggregate like T_22
+    DELETE FROM z2ui5_t_38 WHERE utc_day < @lv_agg_day.
+    result-loc_deleted = sy-dbcnt.
+    " the location and app of a draft - needed while the draft lives
+    result-trk_deleted = z2ui5_cl_cockpit_track=>purge( ).
+    " the problems marked done, with their messages, after problem_days
+    result-prb_deleted = z2ui5_cl_cockpit_problem=>purge( ).
     " the pseudonym salts of earlier days: salt_of_day deletes them only
     " when a later day's first recorded roundtrip creates its salt - after a
     " switch to NONE or NAME, mode OFF or a day without traffic they stayed
