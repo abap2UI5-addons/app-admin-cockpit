@@ -40,6 +40,11 @@ CLASS z2ui5_cl_cockpit_auth DEFINITION PUBLIC FINAL CREATE PUBLIC.
         exported TYPE string VALUE `SESSION_EXPORT`,
         searched TYPE string VALUE `DRAFTS_SEARCH`,
         analysis TYPE string VALUE `ERROR_ANALYSIS`,
+        role_add TYPE string VALUE `ROLE_ADD`,
+        role_rem TYPE string VALUE `ROLE_REMOVE`,
+        takeover TYPE string VALUE `SESSION_TAKEOVER`,
+        problem  TYPE string VALUE `PROBLEM_CHANGE`,
+        ticket   TYPE string VALUE `TICKET_CREATE`,
       END OF cs_log.
 
     " what get_custom_class( ) answers when the lookup failed - no class name

@@ -364,6 +364,7 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
         )->ele( `GenericTile`
             )->a( n = `header`    v = `Active users`
             )->a( n = `subheader` v = `today, UTC`
+            )->a( n = `press`     v = client->_event( val = `TILE` arg = `USERS` )
             )->a( n = `class`     v = `sapUiTinyMarginEnd sapUiTinyMarginBottom`
 
             )->ele( `tileContent`
@@ -385,6 +386,7 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
         )->ele( `GenericTile`
             )->a( n = `header`    v = `Roundtrips`
             )->a( n = `subheader` v = `today, UTC`
+            )->a( n = `press`     v = client->_event( val = `TILE` arg = `APPS` )
             )->a( n = `class`     v = `sapUiTinyMarginEnd sapUiTinyMarginBottom`
 
             )->ele( `tileContent`
@@ -406,6 +408,7 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
         )->ele( `GenericTile`
             )->a( n = `header`    v = `p95 response time`
             )->a( n = `subheader` v = `today, server side`
+            )->a( n = `press`     v = client->_event( val = `TILE` arg = `PERF` )
             )->a( n = `class`     v = `sapUiTinyMarginEnd sapUiTinyMarginBottom`
 
             )->ele( `tileContent`
@@ -428,6 +431,7 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
         )->ele( `GenericTile`
             )->a( n = `header`    v = `Error rate`
             )->a( n = `subheader` v = `today`
+            )->a( n = `press`     v = client->_event( val = `TILE` arg = `ERRORS` )
             )->a( n = `class`     v = `sapUiTinyMarginEnd sapUiTinyMarginBottom`
 
             )->ele( `tileContent`
@@ -450,6 +454,7 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
         )->ele( `GenericTile`
             )->a( n = `header`    v = `Draft table`
             )->a( n = `subheader` v = `rows now`
+            )->a( n = `press`     v = client->_event( val = `TILE` arg = `DRAFTS` )
             )->a( n = `class`     v = `sapUiTinyMarginEnd sapUiTinyMarginBottom`
 
             )->ele( `tileContent`
@@ -471,8 +476,8 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
         )->end(
 
         )->ele( `GenericTile`
-            )->a( n = `header`    v = `Sessions with errors`
-            )->a( n = `subheader` v = `in the draft table now`
+            )->a( n = `header`    v = `Failed steps`
+            )->a( n = `subheader` v = `of sessions still in the draft table`
             )->a( n = `class`     v = `sapUiTinyMarginEnd sapUiTinyMarginBottom`
             )->a( n = `press`     v = client->_event( `OVERVIEW_FAILED` )
 
@@ -495,19 +500,43 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Day`
-            )->tag( `Column`
-                )->a( n = `header` v = `Roundtrips`
-                )->a( n = `width`  v = `30%`
-            )->tag( `Column`
-                )->a( n = `header` v = `Users`
-            )->tag( `Column`
-                )->a( n = `header` v = `Errors`
-            )->tag( `Column`
-                )->a( n = `header` v = `Avg ms`
-            )->tag( `Column`
-                )->a( n = `header` v = `p95 ms`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Day`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `30%`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Roundtrips`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Users`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Errors`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Avg ms`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `p95 ms`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -544,17 +573,37 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `App`
-            )->tag( `Column`
-                )->a( n = `header` v = `Value`
-            )->tag( `Column`
-                )->a( n = `header` v = `Threshold`
-            )->tag( `Column`
-                )->a( n = `header` v = `Roundtrips`
-            )->tag( `Column`
-                )->a( n = `header` v = `Details`
-                )->a( n = `width`  v = `40%`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `App`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Value`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Threshold`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Roundtrips`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `40%`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Details`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -584,23 +633,55 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Status`
-            )->tag( `Column`
-                )->a( n = `header` v = `Rule`
-            )->tag( `Column`
-                )->a( n = `header` v = `App`
-            )->tag( `Column`
-                )->a( n = `header` v = `Value`
-            )->tag( `Column`
-                )->a( n = `header` v = `Threshold`
-            )->tag( `Column`
-                )->a( n = `header` v = `Raised (UTC)`
-            )->tag( `Column`
-                )->a( n = `header` v = `Cleared (UTC)`
-            )->tag( `Column`
-                )->a( n = `header` v = `Notification`
-                )->a( n = `width`  v = `30%`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Status`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Rule`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `App`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Value`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Threshold`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Raised (UTC)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Cleared (UTC)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `30%`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Notification`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -646,26 +727,66 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `App`
-            )->tag( `Column`
-                )->a( n = `header` v = `Users/day (max)`
-            )->tag( `Column`
-                )->a( n = `header` v = `Sessions`
-            )->tag( `Column`
-                )->a( n = `header` v = `Roundtrips`
-            )->tag( `Column`
-                )->a( n = `header` v = `Avg ms`
-            )->tag( `Column`
-                )->a( n = `header` v = `p95 ms`
-            )->tag( `Column`
-                )->a( n = `header` v = `Avg KB`
-            )->tag( `Column`
-                )->a( n = `header` v = `Model KB (max)`
-            )->tag( `Column`
-                )->a( n = `header` v = `Errors`
-            )->tag( `Column`
-                )->a( n = `header` v = `Last used`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `App`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Users/day (max)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Sessions`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Roundtrips`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Avg ms`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `p95 ms`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Avg KB`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Model KB (max)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Errors`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Last used`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -707,10 +828,18 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `App class (implements z2ui5_if_app)`
-            )->tag( `Column`
-                )->a( n = `header` v = `Last recorded roundtrip`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `App class (implements z2ui5_if_app)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Last recorded roundtrip`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -743,22 +872,50 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Count`
-                )->a( n = `width`  v = `5rem`
-            )->tag( `Column`
-                )->a( n = `header` v = `App`
-            )->tag( `Column`
-                )->a( n = `header` v = `Event`
-            )->tag( `Column`
-                )->a( n = `header` v = `Exception class`
-            )->tag( `Column`
-                )->a( n = `header` v = `Message`
-                )->a( n = `width`  v = `35%`
-            )->tag( `Column`
-                )->a( n = `header` v = `First seen (UTC)`
-            )->tag( `Column`
-                )->a( n = `header` v = `Last seen (UTC)`
+            )->ele( `Column`
+                )->a( n = `width` v = `5rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Count`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `App`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Event`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Exception class`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `35%`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Message`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `First seen (UTC)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Last seen (UTC)`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -808,21 +965,45 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Count`
-                )->a( n = `width`  v = `5rem`
-            )->tag( `Column`
-                )->a( n = `header` v = `Users`
-                )->a( n = `width`  v = `5rem`
-            )->tag( `Column`
-                )->a( n = `header` v = `App`
-            )->tag( `Column`
-                )->a( n = `header` v = `Shown as`
-            )->tag( `Column`
-                )->a( n = `header` v = `Text`
-                )->a( n = `width`  v = `40%`
-            )->tag( `Column`
-                )->a( n = `header` v = `Last shown (UTC)`
+            )->ele( `Column`
+                )->a( n = `width` v = `5rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Count`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `5rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Users`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `App`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Shown as`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `40%`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Text`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Last shown (UTC)`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -857,24 +1038,52 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `App`
-            )->tag( `Column`
-                )->a( n = `header` v = `Field`
-            )->tag( `Column`
-                )->a( n = `header` v = `Errors`
-                )->a( n = `width`  v = `5rem`
-            )->tag( `Column`
-                )->a( n = `header` v = `Typed`
-                )->a( n = `width`  v = `5rem`
-            )->tag( `Column`
-                )->a( n = `header` v = `Rate`
-                )->a( n = `width`  v = `5rem`
-            )->tag( `Column`
-                )->a( n = `header` v = `Last message`
-                )->a( n = `width`  v = `30%`
-            )->tag( `Column`
-                )->a( n = `header` v = `Values typed when it failed`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `App`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Field`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `5rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Errors`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `5rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Typed`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `5rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Rate`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `30%`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Last message`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Values typed when it failed`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -919,15 +1128,31 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Hint`
-            )->tag( `Column`
-                )->a( n = `header` v = `App`
-            )->tag( `Column`
-                )->a( n = `header` v = `Value`
-            )->tag( `Column`
-                )->a( n = `header` v = `What to do`
-                )->a( n = `width`  v = `40%`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Hint`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `App`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Value`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `40%`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `What to do`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -954,28 +1179,72 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Time (UTC)`
-            )->tag( `Column`
-                )->a( n = `header` v = `App`
-            )->tag( `Column`
-                )->a( n = `header` v = `Event`
-            )->tag( `Column`
-                )->a( n = `header` v = `Total`
-            )->tag( `Column`
-                )->a( n = `header` v = `Load`
-            )->tag( `Column`
-                )->a( n = `header` v = `Main`
-            )->tag( `Column`
-                )->a( n = `header` v = `Render`
-            )->tag( `Column`
-                )->a( n = `header` v = `Browser (prev.)`
-            )->tag( `Column`
-                )->a( n = `header` v = `Response KB`
-            )->tag( `Column`
-                )->a( n = `header` v = `Model KB`
-            )->tag( `Column`
-                )->a( n = `header` v = `Dominant phase`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Time (UTC)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `App`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Event`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Total`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Load`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Main`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Render`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Browser (prev.)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Response KB`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Model KB`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Dominant phase`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -1138,24 +1407,60 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `User`
-            )->tag( `Column`
-                )->a( n = `header` v = `App (newest step)`
-            )->tag( `Column`
-                )->a( n = `header` v = `Steps`
-            )->tag( `Column`
-                )->a( n = `header` v = `Errors`
-            )->tag( `Column`
-                )->a( n = `header` v = `First step (UTC)`
-            )->tag( `Column`
-                )->a( n = `header` v = `Last step (UTC)`
-            )->tag( `Column`
-                )->a( n = `header` v = `Duration`
-            )->tag( `Column`
-                )->a( n = `header` v = `Signs of trouble`
-            )->tag( `Column`
-                )->a( n = `header` v = `Note`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `User`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `App (newest step)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Steps`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Errors`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `First step (UTC)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Last step (UTC)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Duration`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Signs of trouble`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Note`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -1214,16 +1519,36 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `User`
-            )->tag( `Column`
-                )->a( n = `header` v = `Step written (UTC)`
-            )->tag( `Column`
-                )->a( n = `header` v = `App`
-            )->tag( `Column`
-                )->a( n = `header` v = `Field`
-            )->tag( `Column`
-                )->a( n = `header` v = `Value`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `User`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Step written (UTC)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `App`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Field`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Value`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -1255,13 +1580,25 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `From`
-            )->tag( `Column`
-                )->a( n = `header` v = `To`
-            )->tag( `Column`
-                )->a( n = `header` v = `Times`
-                )->a( n = `width`  v = `8rem`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `From`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `To`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `8rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Times`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -1283,14 +1620,30 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `User`
-            )->tag( `Column`
-                )->a( n = `header` v = `Drafts`
-            )->tag( `Column`
-                )->a( n = `header` v = `Oldest (UTC)`
-            )->tag( `Column`
-                )->a( n = `header` v = `Newest (UTC)`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `User`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Drafts`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Oldest (UTC)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Newest (UTC)`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -1314,16 +1667,36 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `App (from the serialized draft, best effort)`
-            )->tag( `Column`
-                )->a( n = `header` v = `Drafts`
-            )->tag( `Column`
-                )->a( n = `header` v = `KB total`
-            )->tag( `Column`
-                )->a( n = `header` v = `KB avg`
-            )->tag( `Column`
-                )->a( n = `header` v = `KB max`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `App (from the serialized draft, best effort)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Drafts`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `KB total`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `KB avg`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `KB max`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -1390,16 +1763,32 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Check`
-            )->tag( `Column`
-                )->a( n = `header` v = `Value`
-            )->tag( `Column`
-                )->a( n = `header` v = `Why it matters`
-                )->a( n = `width`  v = `30%`
-            )->tag( `Column`
-                )->a( n = `header` v = `How to fix`
-                )->a( n = `width`  v = `30%`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Check`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Value`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `30%`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Why it matters`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `30%`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `How to fix`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -1424,16 +1813,36 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Addon`
-            )->tag( `Column`
-                )->a( n = `header` v = `Kind`
-            )->tag( `Column`
-                )->a( n = `header` v = `Status`
-            )->tag( `Column`
-                )->a( n = `header` v = `Marker class`
-            )->tag( `Column`
-                )->a( n = `header` v = `Note`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Addon`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Kind`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Status`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Marker class`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Note`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -1483,6 +1892,7 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
         )->ele( `GenericTile`
             )->a( n = `header`    v = `Active sessions`
             )->a( n = `subheader` v = `drafts written in the last 5 minutes`
+            )->a( n = `press`     v = client->_event( val = `TILE` arg = `DRAFTS` )
             )->a( n = `class`     v = `sapUiTinyMarginEnd sapUiTinyMarginBottom`
 
             )->ele( `tileContent`
@@ -1502,6 +1912,7 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
         )->ele( `GenericTile`
             )->a( n = `header`    v = `Active users`
             )->a( n = `subheader` v = `owners of those drafts`
+            )->a( n = `press`     v = client->_event( val = `TILE` arg = `USERS` )
             )->a( n = `class`     v = `sapUiTinyMarginEnd sapUiTinyMarginBottom`
 
             )->ele( `tileContent`
@@ -1521,6 +1932,7 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
         )->ele( `GenericTile`
             )->a( n = `header`    v = `Apps in use`
             )->a( n = `subheader` v = `from the monitor, last 5 minutes`
+            )->a( n = `press`     v = client->_event( val = `TILE` arg = `APPS` )
             )->a( n = `class`     v = `sapUiTinyMarginEnd sapUiTinyMarginBottom`
 
             )->ele( `tileContent`
@@ -1539,12 +1951,24 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `App`
-            )->tag( `Column`
-                )->a( n = `header` v = `Users`
-            )->tag( `Column`
-                )->a( n = `header` v = `Last seen (UTC)`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `App`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Users`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Last seen (UTC)`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -1567,18 +1991,42 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `User`
-            )->tag( `Column`
-                )->a( n = `header` v = `App (newest step)`
-            )->tag( `Column`
-                )->a( n = `header` v = `Steps`
-            )->tag( `Column`
-                )->a( n = `header` v = `Last step (UTC)`
-            )->tag( `Column`
-                )->a( n = `header` v = `Duration`
-            )->tag( `Column`
-                )->a( n = `header` v = `Signs of trouble`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `User`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `App (newest step)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Steps`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Last step (UTC)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Duration`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Signs of trouble`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -1729,15 +2177,31 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Day`
-            )->tag( `Column`
-                )->a( n = `header` v = `Calls`
-                )->a( n = `width`  v = `30%`
-            )->tag( `Column`
-                )->a( n = `header` v = `Refused by policy`
-            )->tag( `Column`
-                )->a( n = `header` v = `Refused or failed`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Day`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `30%`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Calls`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Refused by policy`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Refused or failed`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -1764,16 +2228,36 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `App`
-            )->tag( `Column`
-                )->a( n = `header` v = `Calls`
-            )->tag( `Column`
-                )->a( n = `header` v = `Refused by policy`
-            )->tag( `Column`
-                )->a( n = `header` v = `Refused or failed`
-            )->tag( `Column`
-                )->a( n = `header` v = `Last call (UTC)`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `App`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Calls`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Refused by policy`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Refused or failed`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Last call (UTC)`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -1799,16 +2283,36 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Client (name and version from initialize)`
-            )->tag( `Column`
-                )->a( n = `header` v = `Calls`
-            )->tag( `Column`
-                )->a( n = `header` v = `Refused by policy`
-            )->tag( `Column`
-                )->a( n = `header` v = `Refused or failed`
-            )->tag( `Column`
-                )->a( n = `header` v = `Last call (UTC)`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Client (name and version from initialize)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Calls`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Refused by policy`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Refused or failed`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Last call (UTC)`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -1836,23 +2340,55 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Time (UTC)`
-            )->tag( `Column`
-                )->a( n = `header` v = `User`
-            )->tag( `Column`
-                )->a( n = `header` v = `App`
-            )->tag( `Column`
-                )->a( n = `header` v = `Operation`
-            )->tag( `Column`
-                )->a( n = `header` v = `Event`
-            )->tag( `Column`
-                )->a( n = `header` v = `Outcome`
-            )->tag( `Column`
-                )->a( n = `header` v = `Text`
-                )->a( n = `width`  v = `30%`
-            )->tag( `Column`
-                )->a( n = `header` v = `Client`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Time (UTC)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `User`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `App`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Operation`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Event`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Outcome`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `30%`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Text`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Client`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -2074,11 +2610,19 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `User`
-            )->tag( `Column`
-                )->a( n = `header` v = ``
-                )->a( n = `width`  v = `5rem`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `User`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `5rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = ``
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -2103,15 +2647,31 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Time (UTC)`
-            )->tag( `Column`
-                )->a( n = `header` v = `User`
-            )->tag( `Column`
-                )->a( n = `header` v = `Action`
-            )->tag( `Column`
-                )->a( n = `header` v = `Details`
-                )->a( n = `width`  v = `50%`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Time (UTC)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `User`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Action`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `50%`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Details`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -2243,22 +2803,54 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Event`
-            )->tag( `Column`
-                )->a( n = `header` v = `Roundtrips`
-            )->tag( `Column`
-                )->a( n = `header` v = `Avg ms`
-            )->tag( `Column`
-                )->a( n = `header` v = `p95 ms`
-            )->tag( `Column`
-                )->a( n = `header` v = `Max ms`
-            )->tag( `Column`
-                )->a( n = `header` v = `Errors`
-            )->tag( `Column`
-                )->a( n = `header` v = `Avg KB`
-            )->tag( `Column`
-                )->a( n = `header` v = `Last used`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Event`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Roundtrips`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Avg ms`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `p95 ms`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Max ms`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Errors`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Avg KB`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Last used`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -2295,12 +2887,24 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Business object`
-            )->tag( `Column`
-                )->a( n = `header` v = `In drafts`
-            )->tag( `Column`
-                )->a( n = `header` v = `For example in field`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Business object`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `In drafts`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `For example in field`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -2395,18 +2999,42 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Time (UTC)`
-            )->tag( `Column`
-                )->a( n = `header` v = `User`
-            )->tag( `Column`
-                )->a( n = `header` v = `Draft id`
-            )->tag( `Column`
-                )->a( n = `header` v = `ms`
-            )->tag( `Column`
-                )->a( n = `header` v = `Start`
-            )->tag( `Column`
-                )->a( n = `header` v = `Afterwards`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Time (UTC)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `User`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Draft id`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `ms`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Start`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Afterwards`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -2475,12 +3103,24 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Field`
-            )->tag( `Column`
-                )->a( n = `header` v = `Value`
-            )->tag( `Column`
-                )->a( n = `header` v = `How often`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Field`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Value`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `How often`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -2503,12 +3143,24 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Business object`
-            )->tag( `Column`
-                )->a( n = `header` v = `Value`
-            )->tag( `Column`
-                )->a( n = `header` v = `In failing cases`
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Business object`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Value`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `In failing cases`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -2639,11 +3291,19 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Type`
-                )->a( n = `width`  v = `8rem`
-            )->tag( `Column`
-                )->a( n = `header` v = `Text`
+            )->ele( `Column`
+                )->a( n = `width` v = `8rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Type`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Text`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -2825,17 +3485,33 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
                     )->ele( `columns`
 
-                        )->tag( `Column`
-                            )->a( n = `header` v = `Step`
-                            )->a( n = `width`  v = `4rem`
-                        )->tag( `Column`
-                            )->a( n = `header` v = `Time (UTC)`
-                            )->a( n = `width`  v = `11rem`
-                        )->tag( `Column`
-                            )->a( n = `header` v = `Value`
-                        )->tag( `Column`
-                            )->a( n = `header` v = `Change`
-                            )->a( n = `width`  v = `7rem`
+                        )->ele( `Column`
+                            )->a( n = `width` v = `4rem`
+                            )->ele( `header`
+                                )->tag( `Text`
+                                    )->a( n = `text` v = `Step`
+                            )->end(
+                        )->end(
+                        )->ele( `Column`
+                            )->a( n = `width` v = `11rem`
+                            )->ele( `header`
+                                )->tag( `Text`
+                                    )->a( n = `text` v = `Time (UTC)`
+                            )->end(
+                        )->end(
+                        )->ele( `Column`
+                            )->ele( `header`
+                                )->tag( `Text`
+                                    )->a( n = `text` v = `Value`
+                            )->end(
+                        )->end(
+                        )->ele( `Column`
+                            )->a( n = `width` v = `7rem`
+                            )->ele( `header`
+                                )->tag( `Text`
+                                    )->a( n = `text` v = `Change`
+                            )->end(
+                        )->end(
 
                     )->end(
                     )->ele( `items`
@@ -2866,35 +3542,83 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
             )->ele( `columns`
 
-                )->tag( `Column`
-                    )->a( n = `header` v = `Step`
-                    )->a( n = `width`  v = `4rem`
-                )->tag( `Column`
-                    )->a( n = `header` v = `Time (UTC)`
-                    )->a( n = `width`  v = `11rem`
-                )->tag( `Column`
-                    )->a( n = `header` v = `After`
-                    )->a( n = `width`  v = `7rem`
-                )->tag( `Column`
-                    )->a( n = `header` v = `App`
-                )->tag( `Column`
-                    )->a( n = `header` v = `User did`
-                )->tag( `Column`
-                    )->a( n = `header` v = `Shown`
-                )->tag( `Column`
-                    )->a( n = `header` v = `Changes`
-                    )->a( n = `width`  v = `5rem`
-                )->tag( `Column`
-                    )->a( n = `header` v = `KB`
-                    )->a( n = `width`  v = `4rem`
-                )->tag( `Column`
-                    )->a( n = `header` v = `Time`
-                )->tag( `Column`
-                    )->a( n = `header` v = `Monitor`
-                )->tag( `Column`
-                    )->a( n = `header` v = `Messages in the app`
-                )->tag( `Column`
-                    )->a( n = `header` v = `Note`
+                )->ele( `Column`
+                    )->a( n = `width` v = `4rem`
+                    )->ele( `header`
+                        )->tag( `Text`
+                            )->a( n = `text` v = `Step`
+                    )->end(
+                )->end(
+                )->ele( `Column`
+                    )->a( n = `width` v = `11rem`
+                    )->ele( `header`
+                        )->tag( `Text`
+                            )->a( n = `text` v = `Time (UTC)`
+                    )->end(
+                )->end(
+                )->ele( `Column`
+                    )->a( n = `width` v = `7rem`
+                    )->ele( `header`
+                        )->tag( `Text`
+                            )->a( n = `text` v = `After`
+                    )->end(
+                )->end(
+                )->ele( `Column`
+                    )->ele( `header`
+                        )->tag( `Text`
+                            )->a( n = `text` v = `App`
+                    )->end(
+                )->end(
+                )->ele( `Column`
+                    )->ele( `header`
+                        )->tag( `Text`
+                            )->a( n = `text` v = `User did`
+                    )->end(
+                )->end(
+                )->ele( `Column`
+                    )->ele( `header`
+                        )->tag( `Text`
+                            )->a( n = `text` v = `Shown`
+                    )->end(
+                )->end(
+                )->ele( `Column`
+                    )->a( n = `width` v = `5rem`
+                    )->ele( `header`
+                        )->tag( `Text`
+                            )->a( n = `text` v = `Changes`
+                    )->end(
+                )->end(
+                )->ele( `Column`
+                    )->a( n = `width` v = `4rem`
+                    )->ele( `header`
+                        )->tag( `Text`
+                            )->a( n = `text` v = `KB`
+                    )->end(
+                )->end(
+                )->ele( `Column`
+                    )->ele( `header`
+                        )->tag( `Text`
+                            )->a( n = `text` v = `Time`
+                    )->end(
+                )->end(
+                )->ele( `Column`
+                    )->ele( `header`
+                        )->tag( `Text`
+                            )->a( n = `text` v = `Monitor`
+                    )->end(
+                )->end(
+                )->ele( `Column`
+                    )->ele( `header`
+                        )->tag( `Text`
+                            )->a( n = `text` v = `Messages in the app`
+                    )->end(
+                )->end(
+                )->ele( `Column`
+                    )->ele( `header`
+                        )->tag( `Text`
+                            )->a( n = `text` v = `Note`
+                    )->end(
+                )->end(
 
             )->end(
             )->ele( `items`
@@ -2944,16 +3668,32 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Field`
-                )->a( n = `width`  v = `30%`
-            )->tag( `Column`
-                )->a( n = `header` v = `Value`
-            )->tag( `Column`
-                )->a( n = `header` v = `Before`
-            )->tag( `Column`
-                )->a( n = `header` v = `Change`
-                )->a( n = `width`  v = `7rem`
+            )->ele( `Column`
+                )->a( n = `width` v = `30%`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Field`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Value`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Before`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `7rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Change`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -3166,26 +3906,54 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
         )->ele( `columns`
 
-            )->tag( `Column`
-                )->a( n = `header` v = `Runs`
-                )->a( n = `width`  v = `4rem`
-            )->tag( `Column`
-                )->a( n = `header` v = `Share`
-                )->a( n = `width`  v = `4rem`
-            )->tag( `Column`
-                )->a( n = `header` v = `Users`
-                )->a( n = `width`  v = `4rem`
-            )->tag( `Column`
-                )->a( n = `header` v = `Steps`
-                )->a( n = `width`  v = `4rem`
-            )->tag( `Column`
-                )->a( n = `header` v = `Failed`
-                )->a( n = `width`  v = `4rem`
-            )->tag( `Column`
-                )->a( n = `header` v = `Way through the apps - event by event`
-            )->tag( `Column`
-                )->a( n = `header` v = `Newest (UTC)`
-                )->a( n = `width`  v = `10rem`
+            )->ele( `Column`
+                )->a( n = `width` v = `4rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Runs`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `4rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Share`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `4rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Users`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `4rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Steps`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `4rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Failed`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Way through the apps - event by event`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `10rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Newest (UTC)`
+                )->end(
+            )->end(
 
         )->end(
         )->ele( `items`
@@ -3769,6 +4537,19 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
           WHEN `TAB` OR `REFRESH` OR `PERIOD`.
             load_tab( ).
 
+          WHEN `TILE`.
+            " a tile opens the tab that explains its figure - only the tabs
+            " this view has, whatever the browser sends
+            DATA(lv_tile_tab) = to_upper( client->get_event_arg( ) ).
+            IF lv_tile_tab = `APPS` OR lv_tile_tab = `PERF` OR lv_tile_tab = `ERRORS`
+                OR lv_tile_tab = `DRAFTS` OR lv_tile_tab = `USERS`.
+              tab = lv_tile_tab.
+              IF tab = `DRAFTS` AND change_allowed = abap_true.
+                sessions_shown = abap_true.
+              ENDIF.
+              load_tab( ).
+            ENDIF.
+
           WHEN `APP_DETAIL`.
             detail_app = client->get_event_arg( ).
             CLEAR s_app_objects.
@@ -3845,12 +4626,14 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
                                           text   = |{ ls_purge-log_deleted } log, { ls_purge-agg_deleted } aggregate, | &&
                                                    |{ ls_purge-usr_deleted } user, { ls_purge-act_deleted } activity, | &&
                                                    |{ ls_purge-aud_deleted } change log, { ls_purge-alr_deleted } alert history, | &&
-                                                   |{ ls_purge-wir_deleted } recorder rows| ).
+                                                   |{ ls_purge-wir_deleted } recorder, { ls_purge-loc_deleted } location, | &&
+                                                   |{ ls_purge-trk_deleted } session track, { ls_purge-prb_deleted } problem rows| ).
               COMMIT WORK.
               client->message_toast_display( |{ ls_purge-log_deleted } log, { ls_purge-agg_deleted } aggregate, | &&
                                              |{ ls_purge-usr_deleted } user, { ls_purge-act_deleted } activity, | &&
                                              |{ ls_purge-aud_deleted } change log, { ls_purge-alr_deleted } alert history, | &&
-                                             |{ ls_purge-wir_deleted } recorder rows deleted| ).
+                                             |{ ls_purge-wir_deleted } recorder, { ls_purge-loc_deleted } location, | &&
+                                             |{ ls_purge-trk_deleted } session track, { ls_purge-prb_deleted } problem rows deleted| ).
             ENDIF.
 
           WHEN `JOB_RUN`.
@@ -4213,9 +4996,9 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
         t_trend     = z2ui5_cl_cockpit_stats=>get_trend( ).
         t_alert_now = z2ui5_cl_cockpit_alert=>check( ).
         s_alerts    = z2ui5_cl_cockpit_alert=>get_status( t_alert_now ).
-        " a count only - no session is read for it, and no app either
-        sessions_failed = z2ui5_cl_cockpit_session=>get_sessions( max_sessions = 0
-                                                                  check_errors = abap_true )-sessions.
+        " a count only - from the monitor's log and the draft keys, no read
+        " of the draft table: that read was what made the Overview slow
+        sessions_failed = z2ui5_cl_cockpit_session=>count_failed( ).
         sessions_failed_state = COND #( WHEN sessions_failed > 0 THEN `Error` ELSE `Good` ).
         t_alert_log = z2ui5_cl_cockpit_alert=>get_history( ).
       WHEN `APPS`.

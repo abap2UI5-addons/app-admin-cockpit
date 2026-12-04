@@ -395,6 +395,16 @@ CLASS z2ui5_cl_cockpit_session DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE ty_s_list.
 
+    "! How many failed roundtrips of the monitor's log started from a draft
+    "! that is still in the draft table - the Overview's figure, without
+    "! reading the draft table: the failures since the expiry come from the
+    "! log, and their drafts are looked up by key. Each failed step counts,
+    "! the session list (get_sessions with check_errors) groups them.
+    "! Never raises; 0 when the log or the draft table cannot be read.
+    CLASS-METHODS count_failed
+      RETURNING
+        VALUE(result) TYPE i.
+
     "! The steps of a session, oldest first. Never raises.
     "! @parameter id | the session - its first draft
     CLASS-METHODS get_steps
@@ -3217,6 +3227,36 @@ CLASS z2ui5_cl_cockpit_session IMPLEMENTATION.
     lv_secs_from = lv_time_from(2) * 3600 + lv_time_from+2(2) * 60 + lv_time_from+4(2).
     lv_secs_to = lv_time_to(2) * 3600 + lv_time_to+2(2) * 60 + lv_time_to+4(2).
     result = ( lv_date_to - lv_date_from ) * 86400 + lv_secs_to - lv_secs_from.
+
+  ENDMETHOD.
+
+  METHOD count_failed.
+
+    DATA lt_failed TYPE ty_t_id.
+    DATA lt_found TYPE ty_t_id.
+    DATA lv_tab TYPE string.
+
+    DATA(lv_since) = z2ui5_cl_cockpit_setup=>now_minus_seconds( z2ui5_cl_cockpit_draft=>get_expiry_hours( ) * 3600 ).
+    DATA(lv_own_app) = CONV z2ui5_t_25-app( z2ui5_cl_cockpit_inst=>obj_name( `CL_COCKPIT_APP` ) ).
+    TRY.
+        SELECT draft_id_prev FROM z2ui5_t_25
+          WHERE check_error = @abap_true
+            AND timestampl >= @lv_since
+            AND app <> @lv_own_app
+          INTO TABLE @lt_failed
+          UP TO 5000 ROWS.
+        SORT lt_failed BY table_line.
+        DELETE ADJACENT DUPLICATES FROM lt_failed COMPARING table_line.
+        lv_tab = z2ui5_cl_cockpit_inst=>obj_name( z2ui5_cl_cockpit_draft=>c_table ).
+        LOOP AT id_ranges( lt_failed ) INTO DATA(lt_range).
+          SELECT id FROM (lv_tab)
+            WHERE id IN @lt_range
+            INTO TABLE @lt_found.
+          result = result + lines( lt_found ).
+        ENDLOOP.
+      CATCH cx_root.
+        result = 0.
+    ENDTRY.
 
   ENDMETHOD.
 
