@@ -111,6 +111,20 @@ CLASS z2ui5_cl_cockpit_draft DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The draft expiry in hours, as the framework computes it (default 4,
     "! or what the user exit sets).
+    "! A copy of a draft that belongs to uname - to take a session over: the
+    "! copy is a draft of its own with a new id, the state of the original,
+    "! no link back to the steps and the apps of the other user (those stay
+    "! his - the framework hands a draft to its owner only). Empty when the
+    "! draft is gone. No commit.
+    CLASS-METHODS copy_draft
+      IMPORTING
+        id            TYPE clike
+        uname         TYPE clike DEFAULT sy-uname
+      RETURNING
+        VALUE(result) TYPE string
+      RAISING
+        cx_static_check.
+
     CLASS-METHODS get_expiry_hours
       RETURNING
         VALUE(result) TYPE i.
@@ -393,6 +407,43 @@ CLASS z2ui5_cl_cockpit_draft IMPLEMENTATION.
     IF result < 0.
       result = 0.
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD copy_draft.
+
+    DATA lr_row TYPE REF TO data.
+    DATA lv_ts TYPE timestampl.
+    " named like no column - the 7.02 downport drops the @
+    DATA lv_key TYPE c LENGTH 32.
+    FIELD-SYMBOLS <ls_row> TYPE any.
+    FIELD-SYMBOLS <lv_field> TYPE any.
+
+    DATA(lv_tab) = z2ui5_cl_cockpit_inst=>obj_name( c_table ).
+    CREATE DATA lr_row TYPE (lv_tab).
+    ASSIGN lr_row->* TO <ls_row>.
+    lv_key = id.
+    SELECT SINGLE id, id_prev, id_prev_app, id_prev_app_stack, uname, timestampl, data FROM (lv_tab)
+      WHERE id = @lv_key
+      INTO CORRESPONDING FIELDS OF @<ls_row>.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    result = cl_system_uuid=>create_uuid_c32_static( ).
+    GET TIME STAMP FIELD lv_ts.
+    ASSIGN COMPONENT `ID` OF STRUCTURE <ls_row> TO <lv_field>.
+    <lv_field> = result.
+    ASSIGN COMPONENT `UNAME` OF STRUCTURE <ls_row> TO <lv_field>.
+    <lv_field> = to_upper( uname ).
+    ASSIGN COMPONENT `TIMESTAMPL` OF STRUCTURE <ls_row> TO <lv_field>.
+    <lv_field> = lv_ts.
+    ASSIGN COMPONENT `ID_PREV` OF STRUCTURE <ls_row> TO <lv_field>.
+    CLEAR <lv_field>.
+    ASSIGN COMPONENT `ID_PREV_APP` OF STRUCTURE <ls_row> TO <lv_field>.
+    CLEAR <lv_field>.
+    ASSIGN COMPONENT `ID_PREV_APP_STACK` OF STRUCTURE <ls_row> TO <lv_field>.
+    CLEAR <lv_field>.
+    INSERT (lv_tab) FROM @<ls_row>.
 
   ENDMETHOD.
 

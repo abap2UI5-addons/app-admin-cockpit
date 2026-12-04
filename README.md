@@ -87,6 +87,16 @@ COMMIT WORK.
    ENDMETHOD.
    ```
 
+   Or let the cockpit's settings decide - the monitor (off with mode
+   `OFF`), how many steps of a session abap2UI5 keeps and who sees error
+   details (see [Sessions, locations and errors](#sessions-locations-and-errors)):
+
+   ```abap
+   METHOD z2ui5_if_ui5_exit~set_config_http_post.
+     z2ui5_cl_cockpit_exit=>apply( CHANGING cs_config = cs_config ).
+   ENDMETHOD.
+   ```
+
    abap2UI5 then hands every roundtrip to the cockpit's monitor class -
    figures, phases and both bodies: the usage, error and performance tabs
    and the [recorder](#recorder---replay-what-the-user-saw) with one flag.
@@ -136,15 +146,16 @@ of the installation with the same name.
 
 | Tab | What it shows | Needs |
 |---|---|---|
-| **Overview** | Tiles: active users today, roundtrips today, p95 response time, error rate, draft table size, sessions with errors in the draft table (select it to step through them) - the last 30 days, one row per day - and the **alerts**: thresholds exceeded right now and the alert history (see [Alerts](#alerts)) | monitor |
+| **Overview** | Tiles: active users today, roundtrips today, p95 response time, error rate, draft table size, failed steps of sessions still in the draft table (select it to step through them), **reported problems** (select it to open the [problem desk](#support-and-the-problem-desk)) - every tile opens the tab behind its figure - the last 30 days, one row per day - and the **alerts**: thresholds exceeded right now and the alert history (see [Alerts](#alerts)) | monitor |
 | **Apps** | Per app class: users, sessions, roundtrips, avg/p95 ms, response and model size, errors, last used - select one for its events, its sessions in the draft table and the **business objects it works with** (from its drafts, types only). Plus the **unused apps**: implementers of `z2ui5_if_app` without a roundtrip in N days | monitor |
 | **Errors** | Grouped by app, event, exception class and first line (counted by the database, so a flood of one error hides no other - at most 5,000 groups), with count and first/last seen; the detail shows every occurrence, the full exception chain, the draft id and the user (pseudonymized by default), and **what the user did afterwards** - continued from the same screen, stopped there, still open (from the drafts) - **Analyze failures**: the values the failing cases share and other states of the app rarely have, and the business objects they concern - **Open session**: the user's steps up to the error (see [Sessions](#sessions---step-through-what-a-user-did)) - and **Reproduce**: re-run the failed event on its draft (see [Reproduce an error](#reproduce-an-error)) | monitor (Reproduce: headless-frontend) |
 | **Performance** | The slowest roundtrips with their phase breakdown (load / main / render, plus the browser's own measure; *unknown* for a roundtrip that came with no phases, and runtime hints: model larger than 1 MB, large responses, slow p95, growing app state, dominant phases, expired drafts nobody deletes | monitor |
-| **Drafts & Housekeeping** | Rows, age, owners and expiry of the abap2UI5 draft table, size per app on demand; the **sessions** in it - step through what a user did, roundtrip by roundtrip (see [Sessions](#sessions---step-through-what-a-user-did)); **find a value** (an order number, a customer) in all drafts; the **navigation** between apps; delete expired drafts (with confirmation), purge the cockpit's own log by retention - the same as a class for a background job | - |
+| **Drafts & Housekeeping** | Rows, age, owners and expiry of the abap2UI5 draft table, size per app on demand; the **sessions** in it - step through what a user did, roundtrip by roundtrip (see [Sessions](#sessions---step-through-what-a-user-did)); **find a value** (an order number, a customer) in all drafts; the **navigation** between apps, as a graph and a table; delete expired drafts (with confirmation), purge the cockpit's own log by retention - the same as a class for a background job | - |
 | **Installation & Security** | abap2UI5 version, platform, user exit, UI5 bootstrap and theme, the installed addons - and a **security traffic light**: CSRF origin check, hidden error details, CSP without `'unsafe-eval'`/`'unsafe-inline'`, security headers, reachable developer addons, the cockpit's own access, how many drafts of a session the framework keeps. Every check with status, why it matters and how to fix it | - |
+| **Users** | Per user: days, roundtrips, errors and error rate, avg ms, apps and the most used one, location, last seen - by name only in privacy mode `NAME`, else as the pseudonym of the day. Per **location**: roundtrips, errors, slow roundtrips, avg ms - as a table and a chart; select a location to filter the users and the charts of roundtrips and errors per day | monitor (locations: [location attribute](#locations)) |
 | **Live** | Who is active now: drafts written in the last 5 minutes, apps in use from the monitor, the **sessions active right now** - open one to see what the user is doing - and a pointer to the lock-manager addon's monitor when it is installed | (monitor) |
 | **Agents** | What AI agents did through the [agent addon](https://github.com/abap2UI5-addons/mcp-app-endpoint)'s MCP endpoint: calls per day, per app and per MCP client, refusals by policy and by validation, the last calls, endpoint enabled yes/no (see [Agents](#agents)) | agent addon |
-| **Settings** | Monitor mode, slow threshold, retention, privacy mode, alert thresholds with a test notification, administrators, and the change log (claims, administrators, settings, deletions, reproductions, opened and exported sessions, draft searches, failure analyses, test notifications) | - |
+| **Settings** | Monitor mode, slow threshold, retention, privacy mode, alert thresholds with a test notification, the steps of a session, the location attribute, who sees error details, support and Jira, administrators, shift leads and error detail users, and the change log (claims, administrators, settings, deletions, reproductions, opened and exported sessions, draft searches, failure analyses, test notifications) | - |
 
 The tabs marked *-* work **without any logging** - install, open, read the
 traffic light. That is the quick win.
@@ -242,10 +253,138 @@ that sorts before `Z2UI5_CL_COCKPIT_MONITOR`, the cockpit says so; call
 | Alert: only with at least | 20 roundtrips | per app, and over all apps |
 | Alert: window | running UTC hour plus 1 | `0` to `23` hours before the running one |
 | Recorder retention | 2 days | `0` stops the [recorder](#recorder---replay-what-the-user-saw) |
+| Delete the steps of a session | `FRAMEWORK` | `FRAMEWORK`, `APP_SWITCH`, `APPS`, `NEVER` - see [Steps of a session](#steps-of-a-session) |
+| Steps kept per session | 2 | handed to abap2UI5 by `z2ui5_cl_cockpit_exit=>apply( )` |
+| Apps that delete the steps | - | `APPS` only, comma separated |
+| Location attribute | - | e.g. `MV_LGNUM` - see [Locations](#locations) |
+| Error details for | `ALL` | `ALL`, `LISTED` - see [Error popup](#error-popup) |
+| Last actions sent with a report | 20 | |
+| Delete problems done after | 30 days | |
+| Jira destination, project, issue type, link | -, -, `Task`, - | see [Jira](#jira) |
 
 A day setting takes at most 36,500 days and a size threshold at most
 2,097,151 KB; a larger value is cut to that, a value of `0` or below falls back
 to the default (except where `0` switches something off).
+
+## Sessions, locations and errors
+
+All of this is switched in the Settings tab and off by default. What abap2UI5
+itself has to do (keep fewer or more steps, hide error details) reaches it
+through one line in the user exit, `z2ui5_cl_cockpit_exit=>apply( )`
+([Installation](#installation), step 4).
+
+### Steps of a session
+
+abap2UI5 keeps every roundtrip of a session as a row of its draft table
+`Z2UI5_T_01` until the row expires. *Delete the steps of a session*:
+
+| Mode | What happens |
+|---|---|
+| `FRAMEWORK` | abap2UI5 keeps the last *Steps kept per session* (2 by default) of each chain, as without the cockpit |
+| `APP_SWITCH` | the cockpit deletes the steps behind the current one when the user changes the app |
+| `APPS` | ... when the user enters one of *Apps that delete the steps* - a menu, a start app |
+| `NEVER` | every step stays until it expires (abap2UI5 prunes nothing) - for analysing sessions, at the price of a larger table |
+
+The cockpit never deletes the current step, the one it continued (a lost
+response is retried from it), the steps of the app stack (Back, popups) or a
+draft of another user, and finds what to delete by key along the chain - no
+scan of the draft table. It runs in the monitor's roundtrip, never in a
+sticky one.
+
+### Locations
+
+Name the attribute your apps keep the site in (*Location attribute*, for
+example `MV_LGNUM` for a warehouse number) and the monitor reads it from the
+app's draft on the first step of an app and hands it on from step to step
+(`Z2UI5_T_37`). The location is recorded with every roundtrip, error and
+user, and the Users tab shows the figures per location (`Z2UI5_T_38`). To show
+names next to the keys, implement `z2ui5_if_cockpit_location` in a class of
+your own - found by itself:
+
+```abap
+CLASS zcl_my_location DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_cockpit_location.
+ENDCLASS.
+
+CLASS zcl_my_location IMPLEMENTATION.
+  METHOD z2ui5_if_cockpit_location~get_location.
+    result = val.
+  ENDMETHOD.
+  METHOD z2ui5_if_cockpit_location~get_text.
+    SELECT SINGLE lnumt FROM /scwm/t300t
+      WHERE spras = @sy-langu AND lgnum = @location
+      INTO @result.
+  ENDMETHOD.
+ENDCLASS.
+```
+
+### Error popup
+
+An error an app catches never reaches the monitor - the roundtrip succeeded.
+Show it with the cockpit's popup instead of your own and it does:
+
+```abap
+CATCH cx_root INTO DATA(x).
+  client->nav_app_call( z2ui5_cl_cockpit_error=>factory( x ) ).
+```
+
+Users see the text of the error, short. The details - the exception chain
+with classes and source positions - only users who may: everybody with
+*Error details for* `ALL`, else the administrators and the users of role
+*Sees error details* (Settings tab). With `LISTED`, `apply( )` also hides the
+framework's own error details from everybody else. The error is counted on
+the Errors and Users tabs, and the user can report it as a problem.
+
+## Support and the problem desk
+
+**Support button** - one line in an app, best in the base class of your apps:
+
+```abap
+WHEN `SUPPORT`.
+  client->nav_app_call( z2ui5_cl_cockpit_support=>factory( ) ).
+```
+
+The popup takes a few words; the report (`Z2UI5_T_35`) carries who, when, the
+app, the location, the session and the **last actions of the user** (the
+monitor's log of the day, so it follows the privacy mode - none with `NONE`).
+Below, the user's own reports with their state and the shift lead's messages,
+to answer them (`Z2UI5_T_36`).
+
+**Problem desk** - `?app_start=z2ui5_cl_cockpit_desk`, or the *Reported
+problems* tile of the Overview. Two views:
+
+- **Shift lead** - the users of role *Shift lead* (Settings tab, with a
+  location or `*` for all, `Z2UI5_T_34`) see the problems of their locations:
+  answer the user, set *In progress* / *Done*, **take the session over** and
+  create a ticket.
+- **Admin** - the cockpit's administrators see all problems, those done too,
+  the error details and **Debug**, and can switch to the shift lead's view.
+
+*Take over session* copies the user's step into a draft of your own and opens
+it in a new tab: the app as the user left it, run with **your** user and your
+authorizations; the user's session stays as it was. *Debug* does the same and
+tells you where to set the external breakpoint. Both are in the change log. A
+problem marked done is deleted with its messages after *Delete problems done
+after* days.
+
+### Jira
+
+*Create ticket* creates a Jira issue by the REST API v2 (`POST
+/rest/api/2/issue`) - the same for Jira Cloud and Jira Data Center - through
+abap2UI5's HTTP client. Set up the connection outside the cockpit, with the
+credentials there and nowhere else:
+
+- **Standard ABAP** - an SM59 destination of type G to your Jira host, with
+  basic authentication: user and API token (Cloud) or a user with a personal
+  access token as password (Data Center).
+- **ABAP Cloud** - a communication arrangement with the outbound service;
+  its name is the destination.
+
+Then name the destination, the project key, the issue type and, for the link
+in the desk, the browse URL (`https://your-company.atlassian.net/browse/`) in
+the Settings tab. Another ticket system: implement `z2ui5_if_cockpit_ticket`
+in a class of your own - found by itself, it replaces the Jira class.
 
 ## Privacy and the works council
 
@@ -746,6 +885,10 @@ notified. Its three parts - the own tables, the drafts, the alerts - fail
 on their own: a purge that fails (a lock timeout, a half-imported table) is
 rolled back and named in the job's message, and the drafts and the alerts
 still run:
+
+The own tables include the locations (`Z2UI5_T_38`, by the retention of the
+aggregates), the session track (`Z2UI5_T_37`, a day) and the problems marked
+done (`Z2UI5_T_35`, `Z2UI5_T_36`, after *Delete problems done after*).
 
 - **Standard ABAP** - a two-line report, scheduled in SM36:
 

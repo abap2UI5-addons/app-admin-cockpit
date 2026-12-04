@@ -31,6 +31,13 @@ CLASS z2ui5_cl_cockpit_app DEFINITION PUBLIC FINAL CREATE PUBLIC.
       END OF ty_s_admin.
     TYPES ty_t_admin TYPE STANDARD TABLE OF ty_s_admin WITH EMPTY KEY.
 
+    TYPES:
+      BEGIN OF ty_s_key,
+        key  TYPE string,
+        text TYPE string,
+      END OF ty_s_key.
+    TYPES ty_t_key TYPE STANDARD TABLE OF ty_s_key WITH EMPTY KEY.
+
     DATA tab           TYPE string.
     DATA days          TYPE string.
     DATA s_head        TYPE ty_s_head.
@@ -59,6 +66,24 @@ CLASS z2ui5_cl_cockpit_app DEFINITION PUBLIC FINAL CREATE PUBLIC.
     DATA s_set         TYPE z2ui5_cl_cockpit_setup=>ty_s_settings.
     DATA t_admins      TYPE ty_t_admin.
     DATA new_admin     TYPE string.
+    DATA t_members     TYPE z2ui5_cl_cockpit_setup=>ty_t_member.
+    DATA s_new_member  TYPE z2ui5_cl_cockpit_setup=>ty_s_member.
+    DATA location_class TYPE string.
+    DATA users_location TYPE string.
+    DATA t_loc_keys    TYPE ty_t_key.
+    DATA s_users       TYPE z2ui5_cl_cockpit_usage=>ty_s_users.
+    DATA t_locations   TYPE z2ui5_cl_cockpit_usage=>ty_t_location.
+    DATA locations_shown TYPE abap_bool.
+    DATA users_text    TYPE string.
+    DATA users_title   TYPE string.
+    DATA users_period  TYPE string.
+    DATA chart_days    TYPE string.
+    DATA chart_errors  TYPE string.
+    DATA chart_locations TYPE string.
+    DATA flows_svg     TYPE string.
+    DATA problems_open TYPE i.
+    DATA problems_state TYPE string.
+    DATA problems_footer TYPE string.
     DATA t_events      TYPE z2ui5_cl_cockpit_stats=>ty_t_event.
     DATA s_error       TYPE z2ui5_cl_cockpit_stats=>ty_s_error.
     DATA t_occurrences TYPE z2ui5_cl_cockpit_stats=>ty_t_occurrence.
@@ -222,6 +247,17 @@ CLASS z2ui5_cl_cockpit_app DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING
         id TYPE clike.
     METHODS on_event.
+    " the events of the roles, users, locations and problems
+    METHODS on_event_more.
+    METHODS load_users
+      IMPORTING
+        days TYPE i.
+    "! An SVG chart for a core:HTML - one element, in the theme's text color.
+    METHODS chart_html
+      IMPORTING
+        svg           TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
 
     "! What the users did after each occurrence - continued, stopped here -
     "! into t_occurrences and error_outcome. Reads no draft content.
@@ -491,6 +527,29 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
                             )->a( n = `value`      v = client->_bind( sessions_failed )
                             )->a( n = `valueColor` v = client->_bind( sessions_failed_state )
                             )->a( n = `icon`       v = `sap-icon://history`
+                            )->a( n = `withMargin` v = `false`
+
+                    )->end(
+                )->end(
+            )->end(
+        )->end(
+
+        )->ele( `GenericTile`
+            )->a( n = `header`    v = `Reported problems`
+            )->a( n = `subheader` v = `by users, not done yet`
+            )->a( n = `class`     v = `sapUiTinyMarginEnd sapUiTinyMarginBottom`
+            )->a( n = `press`     v = client->_event( `DESK` )
+
+            )->ele( `tileContent`
+                )->ele( `TileContent`
+                    )->a( n = `footer` v = client->_bind( problems_footer )
+
+                    )->ele( `content`
+
+                        )->tag( `NumericContent`
+                            )->a( n = `value`      v = client->_bind( problems_open )
+                            )->a( n = `valueColor` v = client->_bind( problems_state )
+                            )->a( n = `icon`       v = `sap-icon://headset`
                             )->a( n = `withMargin` v = `false` ).
 
     overview->ele( `Table`
@@ -1569,6 +1628,10 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
                     )->tag( `Text`
                         )->a( n = `text` v = `{VALUE}` ).
 
+    drafts->tag( n = `HTML` ns = `core`
+        )->a( n = `content` v = client->_bind( flows_svg )
+        )->a( n = `visible` v = client->_bind( flows_shown ) ).
+
     drafts->ele( `Table`
         )->a( n = `headerText`       v = client->_bind( flows_text )
         )->a( n = `items`            v = client->_bind( s_flows-t_flow )
@@ -1879,6 +1942,247 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
             )->a( n = `editable` v = `false`
             )->a( n = `rows`     v = `6`
             )->a( n = `width`    v = `100%` ).
+
+    " --- Users ----------------------------------------------------------
+    DATA(users) = bar->ele( `IconTabFilter`
+        )->a( n = `key`  v = `USERS`
+        )->a( n = `text` v = `Users`
+        )->a( n = `icon` v = `sap-icon://group` ).
+
+    users->ele( `OverflowToolbar`
+        )->tag( `Label`
+            )->a( n = `text` v = `Location`
+        )->ele( `Select`
+            )->a( n = `selectedKey` v = client->_bind( users_location )
+            )->a( n = `items`       v = client->_bind( t_loc_keys )
+            )->a( n = `change`      v = client->_event( `USERS_LOCATION` )
+            )->a( n = `width`       v = `16rem`
+
+            )->ele( `items`
+                )->tag( n = `Item` ns = `core`
+                    )->a( n = `key`  v = `{KEY}`
+                    )->a( n = `text` v = `{TEXT}`
+            )->end(
+        )->end(
+        )->tag( `ToolbarSpacer`
+        )->tag( `Text`
+            )->a( n = `text` v = client->_bind( users_period ) ).
+
+    users->tag( `MessageStrip`
+        )->a( n = `text`     v = client->_bind( users_text )
+        )->a( n = `type`     v = `Information`
+        )->a( n = `showIcon` v = `true`
+        )->a( n = `class`    v = `sapUiSmallMarginTopBottom` ).
+
+    users->ele( `FlexBox`
+        )->a( n = `wrap` v = `Wrap`
+
+        )->ele( `VBox`
+            )->a( n = `class` v = `sapUiMediumMarginEnd sapUiSmallMarginBottom`
+            )->tag( `Title`
+                )->a( n = `text`  v = `Roundtrips per day (UTC)`
+                )->a( n = `level` v = `H4`
+            )->tag( n = `HTML` ns = `core`
+                )->a( n = `content` v = client->_bind( chart_days )
+        )->end(
+        )->ele( `VBox`
+            )->a( n = `class` v = `sapUiSmallMarginBottom`
+            )->tag( `Title`
+                )->a( n = `text`  v = `Errors per day (UTC)`
+                )->a( n = `level` v = `H4`
+            )->tag( n = `HTML` ns = `core`
+                )->a( n = `content` v = client->_bind( chart_errors ) ).
+
+    users->tag( `Title`
+        )->a( n = `text`    v = `Roundtrips per location`
+        )->a( n = `level`   v = `H4`
+        )->a( n = `visible` v = client->_bind( locations_shown ) ).
+    users->tag( n = `HTML` ns = `core`
+        )->a( n = `content` v = client->_bind( chart_locations ) ).
+
+    users->ele( `Table`
+        )->a( n = `headerText` v = `Locations - select one above to see its users and days`
+        )->a( n = `items`      v = client->_bind( t_locations )
+        )->a( n = `visible`    v = client->_bind( locations_shown )
+        )->a( n = `class`      v = `sapUiSmallMarginTop`
+
+        )->ele( `columns`
+
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Location`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `hAlign` v = `End`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Roundtrips`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `hAlign` v = `End`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Errors`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `hAlign` v = `End`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Error rate`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `hAlign` v = `End`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Slow`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `hAlign` v = `End`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Avg ms`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `hAlign` v = `End`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Apps`
+                )->end(
+            )->end(
+
+        )->end(
+        )->ele( `items`
+            )->ele( `ColumnListItem`
+                )->a( n = `type`  v = `Active`
+                )->a( n = `press` v = client->_event( val = `USERS_LOCATION` arg = `${LOCATION}` )
+                )->ele( `cells`
+
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{TEXT}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{ROUNDTRIPS}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{ERRORS}`
+                    )->tag( `ObjectStatus`
+                        )->a( n = `text`  v = `{ERR_PCT}`
+                        )->a( n = `state` v = `{STATE}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{SLOW}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{AVG_MS}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{APPS}` ).
+
+    users->ele( `Table`
+        )->a( n = `headerText`       v = client->_bind( users_title )
+        )->a( n = `items`            v = client->_bind( s_users-t_user )
+        )->a( n = `growing`          v = `true`
+        )->a( n = `growingThreshold` v = `50`
+        )->a( n = `noDataText`       v = `No user recorded in this period.`
+        )->a( n = `class`            v = `sapUiMediumMarginTop`
+
+        )->ele( `columns`
+
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `User`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `hAlign` v = `End`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Days`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `hAlign` v = `End`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Roundtrips`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `hAlign` v = `End`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Errors`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `hAlign` v = `End`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Error rate`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `hAlign` v = `End`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Avg ms`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `hAlign` v = `End`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Apps`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Most used app`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Location`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Last seen (UTC)`
+                )->end(
+            )->end(
+
+        )->end(
+        )->ele( `items`
+            )->ele( `ColumnListItem`
+                )->ele( `cells`
+
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{USER}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{DAYS}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{ROUNDTRIPS}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{ERRORS}`
+                    )->tag( `ObjectStatus`
+                        )->a( n = `text`  v = `{ERR_PCT}`
+                        )->a( n = `state` v = `{STATE}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{AVG_MS}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{APPS}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{TOP_APP}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{LOCATION}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{LAST_SEEN}` ).
 
     " --- Live -----------------------------------------------------------
     DATA(live) = bar->ele( `IconTabFilter`
@@ -2573,6 +2877,224 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
                 )->a( n = `icon`    v = `sap-icon://email`
                 )->a( n = `enabled` v = client->_bind( s_head-can_change )
                 )->a( n = `press`   v = client->_event( `ALERT_TEST` ) ).
+
+    settings->ele( n = `SimpleForm` ns = `form`
+        )->a( n = `title`    v = `Sessions, locations and errors - applied by z2ui5_cl_cockpit_exit=>apply( ) in the user exit`
+        )->a( n = `layout`   v = `ResponsiveGridLayout`
+        )->a( n = `editable` v = `true`
+
+        )->ele( n = `content` ns = `form`
+
+            )->tag( `Label`
+                )->a( n = `text` v = `Delete the steps of a session`
+            )->ele( `Select`
+                )->a( n = `selectedKey` v = client->_bind( s_set-clean_mode )
+                )->a( n = `enabled`     v = client->_bind( s_head-can_change )
+
+                )->ele( `items`
+
+                    )->tag( n = `Item` ns = `core`
+                        )->a( n = `key`  v = `FRAMEWORK`
+                        )->a( n = `text` v = `FRAMEWORK - abap2UI5 keeps the last steps (default)`
+                    )->tag( n = `Item` ns = `core`
+                        )->a( n = `key`  v = `APP_SWITCH`
+                        )->a( n = `text` v = `APP_SWITCH - when the user changes the app`
+                    )->tag( n = `Item` ns = `core`
+                        )->a( n = `key`  v = `APPS`
+                        )->a( n = `text` v = `APPS - when the user enters one of the apps below`
+                    )->tag( n = `Item` ns = `core`
+                        )->a( n = `key`  v = `NEVER`
+                        )->a( n = `text` v = `NEVER - keep all steps until they expire`
+
+                )->end(
+            )->end(
+
+            )->tag( `Label`
+                )->a( n = `text` v = `Steps kept per session (abap2UI5, at least 2)`
+            )->tag( `Input`
+                )->a( n = `value`   v = client->_bind( s_set-clean_keep )
+                )->a( n = `type`    v = `Number`
+                )->a( n = `enabled` v = client->_bind( s_head-can_change )
+            )->tag( `Label`
+                )->a( n = `text` v = `Apps that delete the steps (comma separated, e.g. the menu)`
+            )->tag( `Input`
+                )->a( n = `value`       v = client->_bind( s_set-clean_apps )
+                )->a( n = `placeholder` v = `ZCL_MY_MENU, ZCL_MY_START`
+                )->a( n = `enabled`     v = client->_bind( s_head-can_change )
+            )->tag( `Label`
+                )->a( n = `text` v = `Location: attribute of the apps (e.g. MV_LGNUM, empty = off)`
+            )->tag( `Input`
+                )->a( n = `value`   v = client->_bind( s_set-loc_attr )
+                )->a( n = `enabled` v = client->_bind( s_head-can_change )
+            )->tag( `Label`
+                )->a( n = `text` v = `Location names`
+            )->tag( `Text`
+                )->a( n = `text` v = client->_bind( location_class )
+            )->tag( `Label`
+                )->a( n = `text` v = `Error details for`
+            )->ele( `Select`
+                )->a( n = `selectedKey` v = client->_bind( s_set-err_details )
+                )->a( n = `enabled`     v = client->_bind( s_head-can_change )
+
+                )->ele( `items`
+
+                    )->tag( n = `Item` ns = `core`
+                        )->a( n = `key`  v = `ALL`
+                        )->a( n = `text` v = `ALL - every user`
+                    )->tag( n = `Item` ns = `core`
+                        )->a( n = `key`  v = `LISTED`
+                        )->a( n = `text` v = `LISTED - administrators and role ERR_DETAIL, a short text for all others`
+
+                )->end(
+            )->end(
+
+            )->tag( `Label`
+                )->a( n = `text` v = `Support: last actions sent with a report`
+            )->tag( `Input`
+                )->a( n = `value`   v = client->_bind( s_set-actions_max )
+                )->a( n = `type`    v = `Number`
+                )->a( n = `enabled` v = client->_bind( s_head-can_change )
+            )->tag( `Label`
+                )->a( n = `text` v = `Support: delete problems done after (days)`
+            )->tag( `Input`
+                )->a( n = `value`   v = client->_bind( s_set-problem_days )
+                )->a( n = `type`    v = `Number`
+                )->a( n = `enabled` v = client->_bind( s_head-can_change )
+            )->tag( `Label`
+                )->a( n = `text` v = `Jira: destination (SM59 / communication arrangement)`
+            )->tag( `Input`
+                )->a( n = `value`   v = client->_bind( s_set-jira_dest )
+                )->a( n = `enabled` v = client->_bind( s_head-can_change )
+            )->tag( `Label`
+                )->a( n = `text` v = `Jira: project key and issue type`
+            )->tag( `Input`
+                )->a( n = `value`       v = client->_bind( s_set-jira_project )
+                )->a( n = `placeholder` v = `project key, e.g. WMS`
+                )->a( n = `enabled`     v = client->_bind( s_head-can_change )
+            )->tag( `Input`
+                )->a( n = `value`       v = client->_bind( s_set-jira_type )
+                )->a( n = `placeholder` v = `Task`
+                )->a( n = `enabled`     v = client->_bind( s_head-can_change )
+            )->tag( `Label`
+                )->a( n = `text` v = `Jira: link to an issue (the key is appended)`
+            )->tag( `Input`
+                )->a( n = `value`       v = client->_bind( s_set-jira_browse )
+                )->a( n = `placeholder` v = `https://your-company.atlassian.net/browse/`
+                )->a( n = `enabled`     v = client->_bind( s_head-can_change )
+            )->tag( `Label`
+            )->tag( `Button`
+                )->a( n = `text`    v = `Save settings`
+                )->a( n = `type`    v = `Emphasized`
+                )->a( n = `enabled` v = client->_bind( s_head-can_change )
+                )->a( n = `press`   v = client->_event( `SETTINGS_SAVE` ) ).
+
+    settings->ele( `Table`
+        )->a( n = `items`      v = client->_bind( t_members )
+        )->a( n = `noDataText` v = `Nobody yet - the administrators see everything.`
+        )->a( n = `class`      v = `sapUiSmallMarginTop`
+
+        )->ele( `headerToolbar`
+            )->ele( `OverflowToolbar`
+
+                )->tag( `Title`
+                    )->a( n = `text` v = `Shift leads and error details`
+                )->tag( `ToolbarSpacer`
+                )->ele( `Select`
+                    )->a( n = `selectedKey` v = client->_bind( s_new_member-role )
+                    )->a( n = `enabled`     v = client->_bind( s_head-can_change )
+
+                    )->ele( `items`
+
+                        )->tag( n = `Item` ns = `core`
+                            )->a( n = `key`  v = `LEAD`
+                            )->a( n = `text` v = `Shift lead`
+                        )->tag( n = `Item` ns = `core`
+                            )->a( n = `key`  v = `ERR_DETAIL`
+                            )->a( n = `text` v = `Sees error details`
+
+                    )->end(
+                )->end(
+                )->tag( `Input`
+                    )->a( n = `value`       v = client->_bind( s_new_member-uname )
+                    )->a( n = `placeholder` v = `user name`
+                    )->a( n = `width`       v = `10rem`
+                    )->a( n = `enabled`     v = client->_bind( s_head-can_change )
+                )->tag( `Input`
+                    )->a( n = `value`       v = client->_bind( s_new_member-scope )
+                    )->a( n = `placeholder` v = `location, * = all`
+                    )->a( n = `width`       v = `10rem`
+                    )->a( n = `enabled`     v = client->_bind( s_head-can_change )
+                )->tag( `Button`
+                    )->a( n = `text`    v = `Add`
+                    )->a( n = `icon`    v = `sap-icon://add`
+                    )->a( n = `enabled` v = client->_bind( s_head-can_change )
+                    )->a( n = `press`   v = client->_event( `MEMBER_ADD` )
+
+            )->end(
+        )->end(
+
+        )->ele( `columns`
+
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Role`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `User`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Location`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Added by`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Added (UTC)`
+                )->end(
+            )->end(
+            )->ele( `Column`
+                )->a( n = `width` v = `5rem`
+                )->ele( `header`
+                    )->tag( `Text`
+                        )->a( n = `text` v = ``
+                )->end(
+            )->end(
+
+        )->end(
+        )->ele( `items`
+            )->ele( `ColumnListItem`
+                )->ele( `cells`
+
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{ROLE}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{UNAME}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{SCOPE}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{CREATED_BY}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{CREATED_AT}`
+                    )->tag( `Button`
+                        )->a( n = `icon`    v = `sap-icon://delete`
+                        )->a( n = `type`    v = `Transparent`
+                        )->a( n = `tooltip` v = `Remove`
+                        )->a( n = `enabled` v = client->_bind( s_head-can_change )
+                        )->a( n = `press`   v = client->_event( val   = `MEMBER_REMOVE`
+                                                                t_arg = VALUE #( ( `${ROLE}` ) ( `${UNAME}` ) ( `${SCOPE}` ) ) ) ).
 
     settings->tag( `MessageStrip`
         )->a( n = `text`     v = `Germany and other countries: recording which user used which app and how long ` &&
@@ -4652,7 +5174,9 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
                                                    |slow { s_set-slow_ms } ms, retention { s_set-retention_days }/| &&
                                                    |{ s_set-agg_retention_days } days, alerts { s_set-alert_err_pct } %/| &&
                                                    |{ s_set-alert_p95_ms } ms from { s_set-alert_min_cnt } roundtrips, | &&
-                                                   |window +{ s_set-alert_hours } h| ).
+                                                   |window +{ s_set-alert_hours } h, steps { s_set-clean_mode }/| &&
+                                                   |{ s_set-clean_keep }, location { s_set-loc_attr }, | &&
+                                                   |error details { s_set-err_details }| ).
               COMMIT WORK.
               client->message_toast_display( `Settings saved` ).
               load_head( ).
@@ -4814,6 +5338,8 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
           WHEN `DRAFTS_FLOWS`.
             s_flows = z2ui5_cl_cockpit_session=>get_flows( ).
             flows_shown = abap_true.
+            flows_svg = chart_html( z2ui5_cl_cockpit_chart=>flow_graph(
+                VALUE #( FOR f IN s_flows-t_flow ( source = f-source target = f-target count = f-count ) ) ) ).
             " built ahead of the COND: inside it the 7.02 downport writes the
             " whole concatenation on one line, longer than 255 characters
             IF s_flows-check_capped = abap_true.
@@ -4962,11 +5488,110 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
               ENDCASE.
             ENDIF.
 
+
+          WHEN OTHERS.
+            on_event_more( ).
+
         ENDCASE.
 
       CATCH cx_root INTO DATA(lx).
         client->message_box_display( lx ).
     ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD on_event_more.
+
+    CASE client->get_event( ).
+
+      WHEN `DESK`.
+        client->nav_app_call( NEW z2ui5_cl_cockpit_desk( ) ).
+
+      WHEN `USERS_LOCATION`.
+        " from the table row, or the Select (its key is bound already)
+        DATA(lv_loc) = client->get_event_arg( ).
+        IF lv_loc IS NOT INITIAL.
+          users_location = lv_loc.
+        ENDIF.
+        load_tab( ).
+
+      WHEN `MEMBER_ADD`.
+        IF check_change( ) = abap_true AND s_new_member-uname IS NOT INITIAL.
+          DATA(lv_scope) = COND string( WHEN s_new_member-scope IS INITIAL THEN `*` ELSE s_new_member-scope ).
+          z2ui5_cl_cockpit_setup=>add_member( role  = s_new_member-role
+                                              uname = s_new_member-uname
+                                              scope = lv_scope ).
+          z2ui5_cl_cockpit_auth=>log( action = z2ui5_cl_cockpit_auth=>cs_log-role_add
+                                      text   = |{ to_upper( s_new_member-uname ) } { s_new_member-role } { lv_scope }| ).
+          COMMIT WORK.
+          CLEAR: s_new_member-uname, s_new_member-scope.
+          load_tab( ).
+        ENDIF.
+
+      WHEN `MEMBER_REMOVE`.
+        IF check_change( ) = abap_true.
+          z2ui5_cl_cockpit_setup=>remove_member( role  = client->get_event_arg( )
+                                                 uname = client->get_event_arg( 2 )
+                                                 scope = client->get_event_arg( 3 ) ).
+          z2ui5_cl_cockpit_auth=>log( action = z2ui5_cl_cockpit_auth=>cs_log-role_rem
+                                      text   = |{ client->get_event_arg( 2 ) } { client->get_event_arg( ) } | &&
+                                               |{ client->get_event_arg( 3 ) }| ).
+          COMMIT WORK.
+          load_tab( ).
+        ENDIF.
+
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD load_users.
+
+    t_locations = z2ui5_cl_cockpit_usage=>get_locations( days ).
+    locations_shown = xsdbool( t_locations IS NOT INITIAL ).
+    t_loc_keys = VALUE #( ( key = `` text = `All locations` ) ).
+    LOOP AT t_locations INTO DATA(ls_loc).
+      APPEND VALUE #( key  = ls_loc-location
+                      text = ls_loc-text ) TO t_loc_keys.
+    ENDLOOP.
+    IF users_location IS NOT INITIAL AND NOT line_exists( t_loc_keys[ key = users_location ] ).
+      APPEND VALUE #( key  = users_location
+                      text = users_location ) TO t_loc_keys.
+    ENDIF.
+    users_period = |last { days } day(s), UTC|.
+
+    s_users = z2ui5_cl_cockpit_usage=>get_users( days     = days
+                                                 location = users_location ).
+    users_title = |Users{ COND #( WHEN users_location IS NOT INITIAL THEN | at { users_location }| ) } - | &&
+                  |{ lines( s_users-t_user ) } listed{ COND #( WHEN s_users-check_capped = abap_true
+                                                             THEN ` (the newest rows only)` ) }|.
+    users_text = COND #( WHEN s_users-check_none = abap_true
+                         THEN `User tracking is NONE - no users are recorded. Settings, User tracking.`
+                         WHEN s_users-check_names = abap_false
+                         THEN `User tracking is HASH - a user is a pseudonym that changes every day, so the same ` &&
+                              `person on two days is two rows. Names only with NAME (agree it with your works council).`
+                         ELSE `User tracking is NAME - users are shown by name.` ) &&
+                 COND #( WHEN locations_shown = abap_false
+                         THEN ` No location recorded yet - name the attribute in Settings (e.g. MV_LGNUM).` ).
+
+    DATA(lt_day) = z2ui5_cl_cockpit_usage=>get_days( days     = days
+                                                     location = users_location ).
+    chart_days = chart_html( z2ui5_cl_cockpit_chart=>columns(
+        VALUE #( FOR d IN lt_day ( label = substring( val = d-day off = 5 ) value = d-roundtrips ) ) ) ).
+    chart_errors = chart_html( z2ui5_cl_cockpit_chart=>columns(
+        it_bar = VALUE #( FOR d IN lt_day ( label = substring( val = d-day off = 5 ) value = d-errors ) )
+        color  = z2ui5_cl_cockpit_chart=>cs_color-critical ) ).
+    chart_locations = chart_html( z2ui5_cl_cockpit_chart=>bars(
+        VALUE #( FOR l IN t_locations ( label = l-text value = l-roundtrips note = |{ l-err_pct } errors| ) ) ) ).
+
+  ENDMETHOD.
+
+  METHOD chart_html.
+
+    IF svg IS INITIAL.
+      result = `<div style="padding:1rem 0;opacity:0.7">No data in this period.</div>`.
+      RETURN.
+    ENDIF.
+    result = |<div style="color:var(--sapTextColor, #32363a);max-width:100%;overflow-x:auto">{ svg }</div>|.
 
   ENDMETHOD.
 
@@ -5001,6 +5626,12 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
         sessions_failed = z2ui5_cl_cockpit_session=>count_failed( ).
         sessions_failed_state = COND #( WHEN sessions_failed > 0 THEN `Error` ELSE `Good` ).
         t_alert_log = z2ui5_cl_cockpit_alert=>get_history( ).
+        z2ui5_cl_cockpit_problem=>count_open( EXPORTING it_scope = VALUE #( ( `*` ) )
+                                              IMPORTING open     = problems_open
+                                                        unread   = DATA(lv_unread) ).
+        problems_state = COND #( WHEN problems_open > 0 THEN `Critical` ELSE `Good` ).
+        problems_footer = COND #( WHEN lv_unread > 0 THEN |{ lv_unread } with a new message - select to open the desk|
+                                  ELSE `select to open the desk` ).
       WHEN `APPS`.
         t_apps   = z2ui5_cl_cockpit_stats=>get_apps( lv_days ).
         t_unused = z2ui5_cl_cockpit_stats=>get_unused( ).
@@ -5065,6 +5696,8 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
         ENDIF.
       WHEN `AGENTS`.
         s_agent = z2ui5_cl_cockpit_agent=>get_info( lv_days ).
+      WHEN `USERS`.
+        load_users( lv_days ).
       WHEN `SETTINGS`.
         s_set = z2ui5_cl_cockpit_setup=>get( ).
         s_alerts-notifier = z2ui5_cl_cockpit_alert=>get_notifier_class( ).
@@ -5075,6 +5708,14 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
         LOOP AT z2ui5_cl_cockpit_setup=>get_admins( ) INTO DATA(lv_admin).
           APPEND VALUE #( uname = lv_admin ) TO t_admins.
         ENDLOOP.
+        t_members = z2ui5_cl_cockpit_setup=>get_members( ).
+        location_class = z2ui5_cl_cockpit_track=>get_location_class( ).
+        IF location_class IS INITIAL.
+          location_class = `none - implement z2ui5_if_cockpit_location to show names (README, Locations)`.
+        ENDIF.
+        IF s_new_member-role IS INITIAL.
+          s_new_member-role = z2ui5_cl_cockpit_setup=>cs_role-lead.
+        ENDIF.
         t_log = z2ui5_cl_cockpit_auth=>get_log( ).
     ENDCASE.
 
