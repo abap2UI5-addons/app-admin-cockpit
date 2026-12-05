@@ -21,9 +21,13 @@ CLASS ltcl_jira IMPLEMENTATION.
 
   METHOD body_fields.
 
-    DATA(lv_body) = z2ui5_cl_cockpit_jira=>body_of( is_problem = VALUE #( uname = `ALICE`
-                                                                          app   = `ZZ_PICK`
-                                                                          text  = `Scanner hangs` )
+    DATA temp1 TYPE z2ui5_if_cockpit_ticket=>ty_s_problem.
+    DATA lv_body TYPE string.
+    CLEAR temp1.
+    temp1-uname = `ALICE`.
+    temp1-app = `ZZ_PICK`.
+    temp1-text = `Scanner hangs`.
+    lv_body = z2ui5_cl_cockpit_jira=>body_of( is_problem = temp1
                                                     project    = `wms`
                                                     issue_type = `` ).
     cl_abap_unit_assert=>assert_char_cp( exp = `{"fields":{"project":{"key":"WMS"},"summary":"ZZ_PICK: Scanner hangs",*`

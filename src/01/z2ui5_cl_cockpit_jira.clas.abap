@@ -77,16 +77,26 @@ CLASS z2ui5_cl_cockpit_jira IMPLEMENTATION.
 
   METHOD get_class.
 
-    DATA(lv_own) = z2ui5_cl_cockpit_inst=>obj_name( c_own_class ).
+    DATA lv_own TYPE string.
+        DATA lt_class TYPE z2ui5_cl_cockpit_setup=>ty_t_names.
+        DATA temp2 TYPE string.
+        DATA temp3 TYPE string.
+      DATA ls_set TYPE z2ui5_cl_cockpit_setup=>ty_s_settings.
+    lv_own = z2ui5_cl_cockpit_inst=>obj_name( c_own_class ).
     TRY.
-        DATA(lt_class) = z2ui5_cl_cockpit_inst=>get_implementers( z2ui5_cl_cockpit_inst=>obj_name( c_ticket_intf ) ).
+        lt_class = z2ui5_cl_cockpit_inst=>get_implementers( z2ui5_cl_cockpit_inst=>obj_name( c_ticket_intf ) ).
         DELETE lt_class WHERE table_line = lv_own.
-        result = VALUE #( lt_class[ 1 ] OPTIONAL ).
+        CLEAR temp2.
+        READ TABLE lt_class INTO temp3 INDEX 1.
+        IF sy-subrc = 0.
+          temp2 = temp3.
+        ENDIF.
+        result = temp2.
       CATCH cx_root.
         CLEAR result.
     ENDTRY.
     IF result IS INITIAL.
-      DATA(ls_set) = z2ui5_cl_cockpit_setup=>get( ).
+      ls_set = z2ui5_cl_cockpit_setup=>get( ).
       IF ls_set-jira_dest IS NOT INITIAL AND ls_set-jira_project IS NOT INITIAL.
         result = lv_own.
       ENDIF.
@@ -98,7 +108,9 @@ CLASS z2ui5_cl_cockpit_jira IMPLEMENTATION.
 
     DATA lo_ticket TYPE REF TO z2ui5_if_cockpit_ticket.
 
-    DATA(lv_class) = get_class( ).
+    DATA lv_class TYPE string.
+        DATA lx TYPE REF TO cx_root.
+    lv_class = get_class( ).
     IF lv_class IS INITIAL.
       result-error = `No ticket system - name a Jira destination and project in Settings, ` &&
                      `or implement z2ui5_if_cockpit_ticket.`.
@@ -107,7 +119,7 @@ CLASS z2ui5_cl_cockpit_jira IMPLEMENTATION.
     TRY.
         CREATE OBJECT lo_ticket TYPE (lv_class).
         result = lo_ticket->create( is_problem ).
-      CATCH cx_root INTO DATA(lx).
+      CATCH cx_root INTO lx.
         result-error = |{ lv_class }: { lx->get_text( ) }|.
     ENDTRY.
 
@@ -115,15 +127,19 @@ CLASS z2ui5_cl_cockpit_jira IMPLEMENTATION.
 
   METHOD z2ui5_if_cockpit_ticket~create.
 
-    DATA(ls_set) = z2ui5_cl_cockpit_setup=>get( ).
+    DATA ls_set TYPE z2ui5_cl_cockpit_setup=>ty_s_settings.
+        DATA lv_status TYPE i.
+        DATA lv_response TYPE string.
+        DATA lx TYPE REF TO cx_root.
+    ls_set = z2ui5_cl_cockpit_setup=>get( ).
     TRY.
         post( EXPORTING destination = ls_set-jira_dest
                         body        = body_of( is_problem = is_problem
                                                project    = ls_set-jira_project
                                                issue_type = ls_set-jira_type )
-              IMPORTING status      = DATA(lv_status)
-                        response    = DATA(lv_response) ).
-      CATCH cx_root INTO DATA(lx).
+              IMPORTING status      = lv_status
+                        response    = lv_response ).
+      CATCH cx_root INTO lx.
         result-error = |Jira could not be reached: { lx->get_text( ) }|.
         RETURN.
     ENDTRY.
@@ -143,29 +159,62 @@ CLASS z2ui5_cl_cockpit_jira IMPLEMENTATION.
 
   METHOD body_of.
 
-    DATA(lv_summary) = |{ is_problem-app }: { COND #( WHEN is_problem-text IS NOT INITIAL
-                                                     THEN is_problem-text ELSE is_problem-error_text ) }|.
-    SPLIT lv_summary AT |\n| INTO lv_summary DATA(lv_rest) ##NEEDED.
+    DATA temp4 TYPE string.
+    DATA lv_summary TYPE string.
+    DATA lv_rest TYPE string.
+    DATA temp5 TYPE string.
+    DATA temp1 TYPE string.
+    DATA temp2 TYPE string.
+    DATA temp3 TYPE string.
+    DATA lv_description TYPE string.
+    DATA temp6 TYPE string.
+    IF is_problem-text IS NOT INITIAL.
+      temp4 = is_problem-text.
+    ELSE.
+      temp4 = is_problem-error_text.
+    ENDIF.
+    lv_summary = |{ is_problem-app }: { temp4 }|.
+    SPLIT lv_summary AT |\n| INTO lv_summary lv_rest ##NEEDED.
     IF strlen( lv_summary ) > 200.
       lv_summary = |{ substring( val = lv_summary
                                  len = 197 ) }...|.
     ENDIF.
-    DATA(lv_description) = |Reported by { is_problem-uname } on { is_problem-created } UTC\n| &&
-                           |App: { is_problem-app }{ COND #( WHEN is_problem-event IS NOT INITIAL
-                                                             THEN |, event { is_problem-event }| ) }\n| &&
-                           |{ COND #( WHEN is_problem-location IS NOT INITIAL
-                                      THEN |Location: { is_problem-location }\n| ) }| &&
+    IF is_problem-event IS NOT INITIAL.
+      temp5 = |, event { is_problem-event }|.
+    ELSE.
+      CLEAR temp5.
+    ENDIF.
+    IF is_problem-location IS NOT INITIAL.
+      temp1 = |Location: { is_problem-location }\n|.
+    ELSE.
+      CLEAR temp1.
+    ENDIF.
+    IF is_problem-error_text IS NOT INITIAL.
+      temp2 = |\nError:\n\{noformat\}\n{ is_problem-error_text }\n\{noformat\}\n|.
+    ELSE.
+      CLEAR temp2.
+    ENDIF.
+    IF is_problem-actions IS NOT INITIAL.
+      temp3 = |\nLast actions:\n\{noformat\}\n{ is_problem-actions }\n\{noformat\}\n|.
+    ELSE.
+      CLEAR temp3.
+    ENDIF.
+    lv_description = |Reported by { is_problem-uname } on { is_problem-created } UTC\n| &&
+                           |App: { is_problem-app }{ temp5 }\n| &&
+                           |{ temp1 }| &&
                            |\nWhat the user wrote:\n{ is_problem-text }\n| &&
-                           |{ COND #( WHEN is_problem-error_text IS NOT INITIAL
-                                      THEN |\nError:\n\{noformat\}\n{ is_problem-error_text }\n\{noformat\}\n| ) }| &&
-                           |{ COND #( WHEN is_problem-actions IS NOT INITIAL
-                                      THEN |\nLast actions:\n\{noformat\}\n{ is_problem-actions }\n\{noformat\}\n| ) }| &&
+                           |{ temp2 }| &&
+                           |{ temp3 }| &&
                            |\nabap2UI5 Admin Cockpit, problem { is_problem-id }|.
+    IF issue_type IS INITIAL.
+      temp6 = `Task`.
+    ELSE.
+      temp6 = issue_type.
+    ENDIF.
     result = |\{"fields":\{"project":\{"key":{ json_string( to_upper( project ) ) }\},| &&
              |"summary":{ json_string( lv_summary ) },| &&
              |"description":{ json_string( lv_description ) },| &&
-             |"issuetype":\{"name":{ json_string( COND string( WHEN issue_type IS INITIAL THEN `Task`
-                                                               ELSE issue_type ) ) }\}\}\}|.
+             |"issuetype":\{"name":{ json_string( temp6 ) }\}\}\}|.
 
   ENDMETHOD.
 
@@ -181,9 +230,11 @@ CLASS z2ui5_cl_cockpit_jira IMPLEMENTATION.
   METHOD json_string.
 
     DATA lv_out TYPE string.
-    DATA(lv_len) = strlen( val ).
+    DATA lv_len TYPE i.
+      DATA lv_char TYPE string.
+    lv_len = strlen( val ).
     DO lv_len TIMES.
-      DATA(lv_char) = substring( val = val
+      lv_char = substring( val = val
                                  off = sy-index - 1
                                  len = 1 ).
       CASE lv_char.
@@ -214,11 +265,14 @@ CLASS z2ui5_cl_cockpit_jira IMPLEMENTATION.
     FIELD-SYMBOLS <lv_any> TYPE any.
     FIELD-SYMBOLS <lt_header> TYPE ANY TABLE.
     FIELD-SYMBOLS <ls_header> TYPE any.
+    DATA lv_class TYPE string.
+    DATA lv_req_type TYPE string.
+    DATA lv_res_type TYPE string.
 
     CLEAR: status, response.
-    DATA(lv_class) = z2ui5_cl_cockpit_inst=>obj_name( `CL_UI5_UTIL_HTTP` ).
-    DATA(lv_req_type) = |{ lv_class }=>TY_S_CLIENT_REQ|.
-    DATA(lv_res_type) = |{ lv_class }=>TY_S_HTTP_RES|.
+    lv_class = z2ui5_cl_cockpit_inst=>obj_name( `CL_UI5_UTIL_HTTP` ).
+    lv_req_type = |{ lv_class }=>TY_S_CLIENT_REQ|.
+    lv_res_type = |{ lv_class }=>TY_S_HTTP_RES|.
     CREATE DATA lr_req TYPE (lv_req_type).
     CREATE DATA lr_res TYPE (lv_res_type).
     ASSIGN lr_req->* TO <ls_req>.
