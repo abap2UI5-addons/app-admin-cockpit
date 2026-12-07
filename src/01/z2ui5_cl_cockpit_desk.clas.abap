@@ -94,6 +94,15 @@ CLASS z2ui5_cl_cockpit_desk DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE string.
 
+    "! The part of val before the first sep - all of val without sep,
+    "! empty for an empty val (where segment( ) raises).
+    CLASS-METHODS head_of
+      IMPORTING
+        val           TYPE clike
+        sep           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
   PROTECTED SECTION.
 
     " app state, not shown - PROTECTED, the transpiled runtime does not
@@ -162,13 +171,19 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD head_of.
+
+    SPLIT val AT sep INTO result DATA(lv_rest) ##NEEDED.
+
+  ENDMETHOD.
+
   METHOD link_for.
 
     DATA(lv_id) = condense( CONV string( draft_id ) ).
     result = href.
     IF result CS `z2ui5-xapp-state=`.
       REPLACE FIRST OCCURRENCE OF REGEX `z2ui5-xapp-state=[A-Za-z0-9]*` IN result
-        WITH |z2ui5-xapp-state={ lv_id }|.
+        WITH |z2ui5-xapp-state={ lv_id }| ##REGEX_POSIX.
     ELSEIF result CS `#`.
       result = |{ result }&/z2ui5-xapp-state={ lv_id }|.
     ELSE.
@@ -373,9 +388,8 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
         ls_row-title = |Error: { ls_problem-error_text }|.
       ENDIF.
       ls_row-location = z2ui5_cl_cockpit_track=>location_text( ls_problem-location ).
-      ls_row-ticket = segment( val   = ls_problem-ticket
-                               index = 1
-                               sep   = ` ` ).
+      ls_row-ticket = head_of( val = ls_problem-ticket
+                               sep = ` ` ).
       ls_row-unread = COND #( WHEN ls_problem-unread_lead = abap_true THEN `sap-icon://email` ).
       state_of( EXPORTING state  = ls_problem-state
                 IMPORTING text   = ls_row-state_text
@@ -416,13 +430,11 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
                             ELSE ls_problem-text ).
     " the details only for who may see them - the short text for the others
     s_detail-error_text = COND #( WHEN check_details = abap_true THEN ls_problem-error_text
-                                  ELSE segment( val   = ls_problem-error_text
-                                                index = 1
-                                                sep   = |\n| ) ).
+                                  ELSE head_of( val = ls_problem-error_text
+                                                sep = cl_abap_char_utilities=>newline ) ).
     s_detail-actions = ls_problem-actions.
-    s_detail-ticket = segment( val   = ls_problem-ticket
-                               index = 1
-                               sep   = ` ` ).
+    s_detail-ticket = head_of( val = ls_problem-ticket
+                               sep = ` ` ).
     IF ls_problem-ticket CS ` `.
       s_detail-ticket_url = substring_after( val = ls_problem-ticket
                                              sub = ` ` ).

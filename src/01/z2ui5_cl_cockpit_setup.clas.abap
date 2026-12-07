@@ -916,7 +916,7 @@ CLASS z2ui5_cl_cockpit_setup IMPLEMENTATION.
     cs_set-loc_attr = to_upper( condense( val = cs_set-loc_attr
                                           del = ` ` ) ).
     IF cs_set-loc_attr IS NOT INITIAL AND NOT matches( val   = cs_set-loc_attr
-                                                       regex = `[A-Z][A-Z0-9_]{0,29}` ).
+                                                       regex = `[A-Z][A-Z0-9_]{0,29}` ) ##REGEX_POSIX.
       CLEAR cs_set-loc_attr.
     ENDIF.
     IF cs_set-actions_max < 1 OR cs_set-actions_max > 200.

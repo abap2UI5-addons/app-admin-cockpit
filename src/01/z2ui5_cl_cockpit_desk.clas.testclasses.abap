@@ -7,6 +7,7 @@ CLASS ltcl_desk DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
     METHODS link_adds_state FOR TESTING.
     METHODS link_in_launchpad FOR TESTING.
     METHODS states FOR TESTING.
+    METHODS head_of_empty FOR TESTING.
 
 ENDCLASS.
 
@@ -52,6 +53,20 @@ CLASS ltcl_desk IMPLEMENTATION.
                                      IMPORTING vstate = lv_state ).
     cl_abap_unit_assert=>assert_equals( exp = `Success`
                                         act = lv_state ).
+
+  ENDMETHOD.
+
+  METHOD head_of_empty.
+
+    " no ticket yet - segment( ) raised CX_SY_STRG_PAR_VAL here
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_cockpit_desk=>head_of( val = ``
+                                                                         sep = ` ` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ABC-1`
+                                        act = z2ui5_cl_cockpit_desk=>head_of( val = `ABC-1 https://j/browse/ABC-1`
+                                                                              sep = ` ` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ABC-1`
+                                        act = z2ui5_cl_cockpit_desk=>head_of( val = `ABC-1`
+                                                                              sep = ` ` ) ).
 
   ENDMETHOD.
 
