@@ -171,7 +171,7 @@ CLASS z2ui5_cl_cockpit_jira IMPLEMENTATION.
 
   METHOD key_of.
 
-    FIND FIRST OCCURRENCE OF REGEX `"key"\s*:\s*"([^"]+)"` IN json SUBMATCHES result.
+    FIND FIRST OCCURRENCE OF REGEX `"key"\s*:\s*"([^"]+)"` IN json SUBMATCHES result ##REGEX_POSIX.
     IF sy-subrc <> 0.
       CLEAR result.
     ENDIF.
@@ -181,6 +181,11 @@ CLASS z2ui5_cl_cockpit_jira IMPLEMENTATION.
   METHOD json_string.
 
     DATA lv_out TYPE string.
+    " WHEN takes no string template - the control characters as variables
+    DATA(lv_lf) = cl_abap_char_utilities=>newline.
+    DATA(lv_cr) = substring( val = cl_abap_char_utilities=>cr_lf
+                             len = 1 ).
+    DATA(lv_tab) = cl_abap_char_utilities=>horizontal_tab.
     DATA(lv_len) = strlen( val ).
     DO lv_len TIMES.
       DATA(lv_char) = substring( val = val
@@ -191,11 +196,11 @@ CLASS z2ui5_cl_cockpit_jira IMPLEMENTATION.
           lv_out = |{ lv_out }\\"|.
         WHEN `\`.
           lv_out = |{ lv_out }\\\\|.
-        WHEN |\n|.
+        WHEN lv_lf.
           lv_out = |{ lv_out }\\n|.
-        WHEN |\r|.
+        WHEN lv_cr.
           lv_out = |{ lv_out }\\r|.
-        WHEN |\t|.
+        WHEN lv_tab.
           lv_out = |{ lv_out }\\t|.
         WHEN OTHERS.
           lv_out = lv_out && lv_char.
