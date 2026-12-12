@@ -17,10 +17,12 @@ CLASS ltcl_usage IMPLEMENTATION.
 
   METHOD rate_states.
 
+    DATA lv_text TYPE string.
+    DATA lv_state TYPE string.
     z2ui5_cl_cockpit_usage=>rate( EXPORTING errors = 1
                                             total  = 8
-                                  IMPORTING text   = DATA(lv_text)
-                                            state  = DATA(lv_state) ).
+                                  IMPORTING text   = lv_text
+                                            state  = lv_state ).
     cl_abap_unit_assert=>assert_equals( exp = `12.5 %`
                                         act = lv_text ).
     cl_abap_unit_assert=>assert_equals( exp = `Error`
@@ -42,15 +44,53 @@ CLASS ltcl_usage IMPLEMENTATION.
 
   METHOD users_summed.
 
-    DATA(lt_row) = VALUE z2ui5_cl_cockpit_usage=>ty_t_row(
-        ( utc_day = `20991201` app = `ZZ_A` user_key = `ALICE` cnt = 10 cnt_err = 1 ms_sum = 1000 loc_id = `W01` last_seen = '20991201100000' )
-        ( utc_day = `20991202` app = `ZZ_B` user_key = `ALICE` cnt = 30 ms_sum = 3000 loc_id = `W02` last_seen = '20991202100000' )
-        ( utc_day = `20991202` app = `ZZ_A` user_key = `BOB` cnt = 5 ms_sum = 500 last_seen = '20991202090000' ) ).
-    DATA(lt_user) = z2ui5_cl_cockpit_usage=>users_of( it_row      = lt_row
+    DATA temp1 TYPE z2ui5_cl_cockpit_usage=>ty_t_row.
+    DATA temp2 LIKE LINE OF temp1.
+    DATA lt_row LIKE temp1.
+    DATA lt_user TYPE z2ui5_cl_cockpit_usage=>ty_t_user.
+    DATA ls_alice LIKE LINE OF lt_user.
+    FIELD-SYMBOLS <temp1> LIKE LINE OF lt_user.
+    DATA temp3 LIKE sy-tabix.
+    CLEAR temp1.
+    CLEAR temp2.
+    temp2-utc_day = `20991201`.
+    temp2-app = `ZZ_A`.
+    temp2-user_key = `ALICE`.
+    temp2-cnt = 10.
+    temp2-cnt_err = 1.
+    temp2-ms_sum = 1000.
+    temp2-loc_id = `W01`.
+    temp2-last_seen = '20991201100000'.
+    INSERT temp2 INTO TABLE temp1.
+    CLEAR temp2.
+    temp2-utc_day = `20991202`.
+    temp2-app = `ZZ_B`.
+    temp2-user_key = `ALICE`.
+    temp2-cnt = 30.
+    temp2-ms_sum = 3000.
+    temp2-loc_id = `W02`.
+    temp2-last_seen = '20991202100000'.
+    INSERT temp2 INTO TABLE temp1.
+    CLEAR temp2.
+    temp2-utc_day = `20991202`.
+    temp2-app = `ZZ_A`.
+    temp2-user_key = `BOB`.
+    temp2-cnt = 5.
+    temp2-ms_sum = 500.
+    temp2-last_seen = '20991202090000'.
+    INSERT temp2 INTO TABLE temp1.
+    lt_row = temp1.
+    lt_user = z2ui5_cl_cockpit_usage=>users_of( it_row      = lt_row
                                                       check_names = abap_true ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( lt_user ) ).
-    DATA(ls_alice) = lt_user[ 1 ].
+    temp3 = sy-tabix.
+    READ TABLE lt_user INDEX 1 ASSIGNING <temp1>.
+    sy-tabix = temp3.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_alice = <temp1>.
     cl_abap_unit_assert=>assert_equals( exp = `ALICE`
                                         act = ls_alice-user ).
     cl_abap_unit_assert=>assert_equals( exp = 40
