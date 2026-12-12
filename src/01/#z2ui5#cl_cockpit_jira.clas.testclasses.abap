@@ -6,6 +6,7 @@ CLASS ltcl_jira DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
     METHODS json_escaped FOR TESTING.
     METHODS body_fields FOR TESTING.
     METHODS key_read FOR TESTING.
+    METHODS request_built FOR TESTING.
 
 ENDCLASS.
 
@@ -38,6 +39,27 @@ CLASS ltcl_jira IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `WMS-24`
                                         act = /z2ui5/cl_cockpit_jira=>key_of( `{"id":"10000","key" : "WMS-24","self":"x"}` ) ).
     cl_abap_unit_assert=>assert_initial( /z2ui5/cl_cockpit_jira=>key_of( `{"errors":{}}` ) ).
+
+  ENDMETHOD.
+
+  METHOD request_built.
+
+    DATA(ls_req) = /z2ui5/cl_cockpit_jira=>request_of( destination = `JIRA`
+                                                      body        = `{}` ).
+    cl_abap_unit_assert=>assert_equals( exp = `POST`
+                                        act = ls_req-method ).
+    cl_abap_unit_assert=>assert_equals( exp = `JIRA`
+                                        act = ls_req-destination ).
+    cl_abap_unit_assert=>assert_equals( exp = `/rest/api/2/issue`
+                                        act = ls_req-path ).
+    cl_abap_unit_assert=>assert_equals( exp = `{}`
+                                        act = ls_req-body ).
+    cl_abap_unit_assert=>assert_equals( exp = 30
+                                        act = ls_req-timeout ).
+    cl_abap_unit_assert=>assert_equals( exp = VALUE /z2ui5/cl_cockpit_http=>ty_t_header( ( name  = `Content-Type`
+                                                                                          value = `application/json` ) )
+                                        act = ls_req-t_header ).
+    cl_abap_unit_assert=>assert_initial( /z2ui5/cl_cockpit_http=>request_error( ls_req ) ).
 
   ENDMETHOD.
 
