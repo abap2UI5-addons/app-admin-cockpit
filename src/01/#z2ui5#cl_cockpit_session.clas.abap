@@ -1745,10 +1745,12 @@ DATA lt_failed TYPE temp11.
       temp172 = ls_link-id.
       lv_link_id = temp172.
       " the last step of a session that is over: where the user left
-      temp174 = sy-subrc.
-      READ TABLE lt_prev WITH KEY table_line = lv_link_id TRANSPORTING NO FIELDS.
-      temp173 = sy-subrc.
-      sy-subrc = temp174.
+      IF ended_before IS NOT INITIAL AND ls_link-timestampl < ended_before.
+        temp174 = sy-subrc.
+        READ TABLE lt_prev WITH KEY table_line = lv_link_id TRANSPORTING NO FIELDS.
+        temp173 = sy-subrc.
+        sy-subrc = temp174.
+      ENDIF.
       IF ended_before IS NOT INITIAL
           AND ls_link-timestampl < ended_before
           AND NOT temp173 = 0.
@@ -2980,25 +2982,34 @@ DATA lt_seen TYPE temp29.
           temp34 = sy-subrc.
           sy-subrc = temp35.
           sy-tabix = temp36.
-          temp3 = sy-subrc.
-          temp4 = sy-tabix.
-          READ TABLE lt_message WITH KEY type = `A` TRANSPORTING NO FIELDS.
-          temp2 = sy-subrc.
-          sy-subrc = temp3.
-          sy-tabix = temp4.
-          temp6 = sy-subrc.
-          temp7 = sy-tabix.
-          READ TABLE lt_message WITH KEY type = `X` TRANSPORTING NO FIELDS.
-          temp5 = sy-subrc.
-          sy-subrc = temp6.
-          sy-tabix = temp7.
-          temp8 = sy-subrc.
-          temp9 = sy-tabix.
-          READ TABLE lt_message WITH KEY type = `ERROR` TRANSPORTING NO FIELDS.
-          temp1 = sy-subrc.
-          sy-subrc = temp8.
-          sy-tabix = temp9.
-          IF temp34 = 0 OR temp2 = 0 OR temp5 = 0 OR temp1 = 0.
+          IF NOT ( temp34 = 0 ).
+            temp3 = sy-subrc.
+            temp4 = sy-tabix.
+            READ TABLE lt_message WITH KEY type = `A` TRANSPORTING NO FIELDS.
+            temp2 = sy-subrc.
+            sy-subrc = temp3.
+            sy-tabix = temp4.
+          ENDIF.
+          IF NOT ( temp34 = 0 ) AND NOT ( temp2 = 0 ).
+            temp6 = sy-subrc.
+            temp7 = sy-tabix.
+            READ TABLE lt_message WITH KEY type = `X` TRANSPORTING NO FIELDS.
+            temp5 = sy-subrc.
+            sy-subrc = temp6.
+            sy-tabix = temp7.
+          ENDIF.
+          IF NOT ( temp34 = 0 ) AND NOT ( temp2 = 0 ) AND NOT ( temp5 = 0 ).
+            temp8 = sy-subrc.
+            temp9 = sy-tabix.
+            READ TABLE lt_message WITH KEY type = `ERROR` TRANSPORTING NO FIELDS.
+            temp1 = sy-subrc.
+            sy-subrc = temp8.
+            sy-tabix = temp9.
+          ENDIF.
+          IF temp34 = 0
+OR temp2 = 0
+OR temp5 = 0
+OR temp1 = 0.
             temp228 = `Error`.
           ELSEIF lt_message IS NOT INITIAL.
             temp228 = `Warning`.
@@ -3286,7 +3297,8 @@ DATA lt_row TYPE temp31.
     ENDLOOP.
 
     LOOP AT lt_row INTO ls_row.
-      temp14 = boolc( ls_row-type = `E` OR ls_row-type = `A` OR ls_row-type = `X` OR ls_row-type = `ERROR` ).
+      temp14 = boolc( ls_row-type = `E` OR ls_row-type = `A` OR ls_row-type = `X`
+OR ls_row-type = `ERROR` ).
       lv_error = temp14.
       " TEXT is too common a name - it counts only next to an error type
       IF ls_row-text IS INITIAL AND lv_error = abap_true.
@@ -3864,10 +3876,12 @@ DATA lt_visible TYPE temp36.
     ENDIF.
 
     LOOP AT lt_leaf INTO ls_leaf.
-      temp258 = sy-subrc.
-      READ TABLE lt_visible WITH KEY table_line = ls_leaf-root TRANSPORTING NO FIELDS.
-      temp257 = sy-subrc.
-      sy-subrc = temp258.
+      IF ls_leaf-root IS NOT INITIAL.
+        temp258 = sy-subrc.
+        READ TABLE lt_visible WITH KEY table_line = ls_leaf-root TRANSPORTING NO FIELDS.
+        temp257 = sy-subrc.
+        sy-subrc = temp258.
+      ENDIF.
       IF ls_leaf-root IS NOT INITIAL AND NOT temp257 = 0.
         CONTINUE.
       ENDIF.
@@ -4234,7 +4248,9 @@ DATA lt_order TYPE temp39.
     " behind the installation's prefix - a rename rewrites references,
     " never a literal
     DATA temp17 TYPE xsdboolean.
-    temp17 = boolc( label CP /z2ui5/cl_cockpit_inst=>obj_name( `CL_UI5_*` ) OR label CP /z2ui5/cl_cockpit_inst=>obj_name( `CL_SRT_*` ) OR label CP /z2ui5/cl_cockpit_inst=>obj_name( `CL_AJSON*` ) ).
+    temp17 = boolc( label CP /z2ui5/cl_cockpit_inst=>obj_name( `CL_UI5_*` )
+OR label CP /z2ui5/cl_cockpit_inst=>obj_name( `CL_SRT_*` )
+OR label CP /z2ui5/cl_cockpit_inst=>obj_name( `CL_AJSON*` ) ).
     result = temp17.
 
   ENDMETHOD.

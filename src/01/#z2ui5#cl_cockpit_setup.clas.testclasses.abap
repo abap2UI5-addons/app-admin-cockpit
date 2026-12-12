@@ -212,7 +212,8 @@ CLASS ltcl_privacy IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = /z2ui5/cl_cockpit_setup=>c_max_kb
                                         act = ls_set-model_warn_kb ).
     " and the longest retention is still a date
-    temp2 = boolc( /z2ui5/cl_cockpit_setup=>now_minus_days( ls_set-wire_days ) < /z2ui5/cl_cockpit_setup=>now( ) ).
+    temp2 = boolc( /z2ui5/cl_cockpit_setup=>now_minus_days( ls_set-wire_days )
+< /z2ui5/cl_cockpit_setup=>now( ) ).
     cl_abap_unit_assert=>assert_true( temp2 ).
 
   ENDMETHOD.

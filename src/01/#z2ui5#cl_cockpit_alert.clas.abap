@@ -326,8 +326,10 @@ DATA lt_app_rules TYPE temp1.
         IF lv_roundtrips < is_set-alert_min_cnt.
           temp71 = ls_open-app.
           lv_app = temp71.
-          READ TABLE it_idle WITH KEY table_line = lv_app TRANSPORTING NO FIELDS.
-          temp72 = sy-subrc.
+          IF NOT ( lv_roundtrips > 0 ).
+            READ TABLE it_idle WITH KEY table_line = lv_app TRANSPORTING NO FIELDS.
+            temp72 = sy-subrc.
+          ENDIF.
           IF lv_roundtrips > 0 OR NOT temp72 = 0. "#EC CI_SORTSEQ
             CONTINUE.
           ENDIF.

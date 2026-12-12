@@ -699,11 +699,14 @@ CLASS /z2ui5/cl_cockpit_wire IMPLEMENTATION.
         READ TABLE lt_request WITH KEY path = `value/S_FRONT/ID` TRANSPORTING NO FIELDS.
         temp9 = sy-subrc.
         sy-subrc = temp10.
-        temp2 = sy-subrc.
-        READ TABLE lt_request WITH KEY path = `value/S_FRONT/EVENT` TRANSPORTING NO FIELDS.
-        temp1 = sy-subrc.
-        sy-subrc = temp2.
-        IF temp9 = 0 OR temp1 = 0.
+        IF NOT ( temp9 = 0 ).
+          temp2 = sy-subrc.
+          READ TABLE lt_request WITH KEY path = `value/S_FRONT/EVENT` TRANSPORTING NO FIELDS.
+          temp1 = sy-subrc.
+          sy-subrc = temp2.
+        ENDIF.
+        IF temp9 = 0
+OR temp1 = 0.
           temp49 = `value/`.
         ELSE.
           CLEAR temp49.
@@ -1952,10 +1955,12 @@ DATA lt_row TYPE temp5.
         lv_row_path = |{ lv_list }/{ lv_row }|.
         READ TABLE lt_bound WITH KEY path = lv_row_path TRANSPORTING NO FIELDS.
         temp97 = sy-subrc.
-        temp15 = sy-subrc.
-        READ TABLE lt_row WITH KEY table_line = lv_row_path TRANSPORTING NO FIELDS.
-        temp14 = sy-subrc.
-        sy-subrc = temp15.
+        IF NOT temp97 = 0.
+          temp15 = sy-subrc.
+          READ TABLE lt_row WITH KEY table_line = lv_row_path TRANSPORTING NO FIELDS.
+          temp14 = sy-subrc.
+          sy-subrc = temp15.
+        ENDIF.
         IF NOT temp97 = 0 AND NOT temp14 = 0.
           EXIT.
         ENDIF.
@@ -2503,7 +2508,9 @@ DATA lt_bad TYPE temp7.
 
       temp7 = boolc( lv_next = `/` ).
       lv_closing = temp7.
-      temp8 = boolc( lv_closing = abap_false AND substring( val = xml off = lv_gt - 1 len = 1 ) = `/` ).
+      temp8 = boolc( lv_closing = abap_false AND substring( val = xml
+off = lv_gt - 1
+len = 1 ) = `/` ).
       lv_empty = temp8.
       IF lv_depth > 0.
         IF lv_closing = abap_true.
@@ -2554,8 +2561,10 @@ DATA lt_bad TYPE temp7.
         lv_local = substring( val = lv_name
                                     off = strlen( lv_prefix ) ).
         IF lv_local IS NOT INITIAL.
-          READ TABLE it_allow WITH KEY table_line = lv_name TRANSPORTING NO FIELDS.
-          temp107 = sy-subrc.
+          IF NOT ( substring( val = lv_local len = 1 ) CA `abcdefghijklmnopqrstuvwxyz` ).
+            READ TABLE it_allow WITH KEY table_line = lv_name TRANSPORTING NO FIELDS.
+            temp107 = sy-subrc.
+          ENDIF.
           IF substring( val = lv_local
                         len = 1 ) CA `abcdefghijklmnopqrstuvwxyz`
               OR temp107 = 0.      "#EC CI_SORTSEQ

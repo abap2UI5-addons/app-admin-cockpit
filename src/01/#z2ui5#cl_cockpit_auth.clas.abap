@@ -225,7 +225,8 @@ CLASS /z2ui5/cl_cockpit_auth IMPLEMENTATION.
     CASE get_mode( ).
       WHEN cs_mode-custom.
         IF get_custom_class( ) = c_lookup_failed.
-          temp14 = `closed - the lookup of a customer class (z2ui5_if_cockpit_auth) failed, ` && `nobody gets in until it works again`.
+          temp14 = `closed - the lookup of a customer class (z2ui5_if_cockpit_auth) failed, ` &&
+`nobody gets in until it works again`.
         ELSE.
           temp14 = |restricted by { get_custom_class( ) }|.
         ENDIF.

@@ -195,7 +195,8 @@ CLASS /z2ui5/cl_cockpit_track IMPLEMENTATION.
 
     TRY.
         ls_set = /z2ui5/cl_cockpit_setup=>get( ).
-        temp1 = boolc( ls_set-clean_mode = /z2ui5/cl_cockpit_setup=>cs_clean-app_switch OR ls_set-clean_mode = /z2ui5/cl_cockpit_setup=>cs_clean-apps ).
+        temp1 = boolc( ls_set-clean_mode = /z2ui5/cl_cockpit_setup=>cs_clean-app_switch
+OR ls_set-clean_mode = /z2ui5/cl_cockpit_setup=>cs_clean-apps ).
         lv_switch = temp1.
         IF ls_set-loc_attr IS INITIAL AND lv_switch = abap_false.
           RETURN.
@@ -321,10 +322,12 @@ DATA lt_by_id TYPE temp6.
         EXIT.
       ENDIF.
       INSERT ls_link-id_prev_app INTO TABLE lt_keep.
-      temp20 = sy-subrc.
-      READ TABLE lt_keep WITH KEY table_line = ls_link-id_prev_app_stack TRANSPORTING NO FIELDS.
-      temp19 = sy-subrc.
-      sy-subrc = temp20.
+      IF NOT ( ls_link-id_prev_app_stack IS INITIAL ).
+        temp20 = sy-subrc.
+        READ TABLE lt_keep WITH KEY table_line = ls_link-id_prev_app_stack TRANSPORTING NO FIELDS.
+        temp19 = sy-subrc.
+        sy-subrc = temp20.
+      ENDIF.
       IF ls_link-id_prev_app_stack IS INITIAL OR temp19 = 0.
         EXIT.
       ENDIF.
@@ -351,10 +354,12 @@ DATA lt_by_id TYPE temp6.
       READ TABLE lt_keep WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
       temp22 = sy-subrc.
       sy-subrc = temp23.
-      temp3 = sy-subrc.
-      READ TABLE result WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
-      temp2 = sy-subrc.
-      sy-subrc = temp3.
+      IF NOT temp22 = 0.
+        temp3 = sy-subrc.
+        READ TABLE result WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
+        temp2 = sy-subrc.
+        sy-subrc = temp3.
+      ENDIF.
       temp4 = sy-subrc.
       READ TABLE result WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
       temp1 = sy-subrc.
@@ -382,8 +387,10 @@ DATA lt_seen TYPE temp7.
     " the current draft and its app stack
     lv_id = draft_id.
     DO c_max_walk TIMES.
-      READ TABLE lt_seen WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
-      temp26 = sy-subrc.
+      IF NOT ( lv_id IS INITIAL ).
+        READ TABLE lt_seen WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
+        temp26 = sy-subrc.
+      ENDIF.
       IF lv_id IS INITIAL OR temp26 = 0.
         EXIT.
       ENDIF.
@@ -399,8 +406,10 @@ DATA lt_seen TYPE temp7.
     " the chain behind the draft the roundtrip continued
     lv_id = draft_id_prev.
     DO c_max_walk TIMES.
-      READ TABLE lt_seen WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
-      temp27 = sy-subrc.
+      IF NOT ( lv_id IS INITIAL ).
+        READ TABLE lt_seen WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
+        temp27 = sy-subrc.
+      ENDIF.
       IF lv_id IS INITIAL OR temp27 = 0.
         EXIT.
       ENDIF.

@@ -1114,7 +1114,8 @@ DATA lt_log TYPE temp5.
         OR /z2ui5/cl_cockpit_setup=>get( )-user_tracking <> /z2ui5/cl_cockpit_setup=>cs_users-hash.
       RETURN.
     ENDIF.
-    IF /z2ui5/cl_cockpit_setup=>user_key( uname = sy-uname day = lv_today ) = lv_user_key.
+    IF /z2ui5/cl_cockpit_setup=>user_key( uname = sy-uname
+day = lv_today ) = lv_user_key.
       temp87 = /z2ui5/cl_cockpit_repro=>cs_owner-you.
     ELSE.
       temp87 = /z2ui5/cl_cockpit_repro=>cs_owner-other.
@@ -1438,7 +1439,8 @@ DATA lt_act TYPE temp7.
 
     " the lock-manager addon is a hint only, never a dependency
     " Z2UI5_CL_APP_SM12: its name before lock-manager renamed it
-    temp2 = boolc( /z2ui5/cl_cockpit_inst=>check_class_exists( /z2ui5/cl_cockpit_inst=>obj_name( `CL_LOCK_APP_SM12` ) ) = abap_true OR /z2ui5/cl_cockpit_inst=>check_class_exists( /z2ui5/cl_cockpit_inst=>obj_name( `CL_APP_SM12` ) ) = abap_true ).
+    temp2 = boolc( /z2ui5/cl_cockpit_inst=>check_class_exists( /z2ui5/cl_cockpit_inst=>obj_name( `CL_LOCK_APP_SM12` ) ) = abap_true
+OR /z2ui5/cl_cockpit_inst=>check_class_exists( /z2ui5/cl_cockpit_inst=>obj_name( `CL_APP_SM12` ) ) = abap_true ).
     result-check_lock = temp2.
 
   ENDMETHOD.

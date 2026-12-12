@@ -209,7 +209,9 @@ CLASS /z2ui5/cl_cockpit_agent IMPLEMENTATION.
     lv_settings = /z2ui5/cl_cockpit_inst=>obj_name( c_settings_class ).
     lv_log = /z2ui5/cl_cockpit_inst=>obj_name( c_log_table ).
     lv_log_old = /z2ui5/cl_cockpit_inst=>obj_name( c_log_table_old ).
-    temp1 = boolc( /z2ui5/cl_cockpit_inst=>check_class_exists( lv_settings ) = abap_true OR /z2ui5/cl_cockpit_inst=>check_type_exists( lv_log ) = abap_true OR /z2ui5/cl_cockpit_inst=>check_type_exists( lv_log_old ) = abap_true ).
+    temp1 = boolc( /z2ui5/cl_cockpit_inst=>check_class_exists( lv_settings ) = abap_true
+OR /z2ui5/cl_cockpit_inst=>check_type_exists( lv_log ) = abap_true
+OR /z2ui5/cl_cockpit_inst=>check_type_exists( lv_log_old ) = abap_true ).
     result-installed = temp1.
     IF result-installed = abap_false.
       RETURN.

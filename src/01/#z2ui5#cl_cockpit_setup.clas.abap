@@ -950,8 +950,8 @@ DATA lt_names TYPE temp1.
     " an attribute name: letters, digits and underscores, upper case
     cs_set-loc_attr = to_upper( condense( val = cs_set-loc_attr
                                           del = ` ` ) ).
-    IF cs_set-loc_attr IS NOT INITIAL AND NOT boolc( matches( val   = cs_set-loc_attr
-                                                       regex = `[A-Z][A-Z0-9_]{0,29}` ) ) = abap_true ##REGEX_POSIX.
+    IF cs_set-loc_attr IS NOT INITIAL AND NOT matches( val   = cs_set-loc_attr
+                                                       regex = `[A-Z][A-Z0-9_]{0,29}` ) ##REGEX_POSIX.
       CLEAR cs_set-loc_attr.
     ENDIF.
     IF cs_set-actions_max < 1 OR cs_set-actions_max > 200.
@@ -983,8 +983,10 @@ DATA lt_names TYPE temp1.
     LOOP AT lt_part INTO lv_part.
       lv_part = condense( val = lv_part
                           del = ` ` ).
-      READ TABLE result WITH KEY table_line = lv_part TRANSPORTING NO FIELDS.
-      temp10 = sy-subrc.
+      IF lv_part IS NOT INITIAL.
+        READ TABLE result WITH KEY table_line = lv_part TRANSPORTING NO FIELDS.
+        temp10 = sy-subrc.
+      ENDIF.
       IF lv_part IS NOT INITIAL AND NOT temp10 = 0.
         APPEND lv_part TO result.
       ENDIF.

@@ -538,7 +538,8 @@ CLASS /z2ui5/cl_cockpit_desk IMPLEMENTATION.
     IF check_details = abap_true.
       temp17 = ls_problem-error_text.
     ELSE.
-      temp17 = head_of( val = ls_problem-error_text sep = cl_abap_char_utilities=>newline ).
+      temp17 = head_of( val = ls_problem-error_text
+sep = cl_abap_char_utilities=>newline ).
     ENDIF.
     s_detail-error_text = temp17.
     s_detail-actions = ls_problem-actions.

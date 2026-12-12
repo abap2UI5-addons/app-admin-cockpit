@@ -4506,7 +4506,8 @@ CLASS /z2ui5/cl_cockpit_app IMPLEMENTATION.
     IF s_variants-error IS NOT INITIAL.
       temp8 = |The recordings could not be read: { s_variants-error }|.
     ELSEIF s_variants-records = 0.
-      temp8 = `Nothing recorded in the period. The recorder runs with the roundtrip monitor - switch it on in ` && `your user exit (check_monitor_active); the Installation tab, row Recorder, says how.`.
+      temp8 = `Nothing recorded in the period. The recorder runs with the roundtrip monitor - switch it on in ` &&
+`your user exit (check_monitor_active); the Installation tab, row Recorder, says how.`.
     ELSEIF s_variants-t_variant IS INITIAL.
       temp8 = |No run passed { variants_app } in { s_variants-records } recorded roundtrips.|.
     ELSE.
@@ -5184,7 +5185,8 @@ CLASS /z2ui5/cl_cockpit_app IMPLEMENTATION.
     step_pin_text = temp25.
 
     " the first step has nothing to compare with - all of it, whatever the filter
-    temp6 = boolc( step_changes = abap_true AND lv_prev IS NOT INITIAL ).
+    temp6 = boolc( step_changes = abap_true
+AND lv_prev IS NOT INITIAL ).
     s_step = /z2ui5/cl_cockpit_session=>get_view( id            = ls_step-id
                                                 id_prev       = lv_prev
                                                 check_all     = step_all
@@ -5352,7 +5354,8 @@ CLASS /z2ui5/cl_cockpit_app IMPLEMENTATION.
     error_text = /z2ui5/cl_cockpit_stats=>get_error_text( s_occ-id ).
     CLEAR repro_enabled.
     CLEAR repro_allowed.
-    temp10 = boolc( change_allowed = abap_true AND ( s_occ-draft_id IS NOT INITIAL OR s_occ-draft_id_prev IS NOT INITIAL ) ).
+    temp10 = boolc( change_allowed = abap_true
+AND ( s_occ-draft_id IS NOT INITIAL OR s_occ-draft_id_prev IS NOT INITIAL ) ).
     session_enabled = temp10.
 
     IF /z2ui5/cl_cockpit_repro=>check_available( ) = abap_false.
@@ -5785,7 +5788,8 @@ CLASS /z2ui5/cl_cockpit_app IMPLEMENTATION.
             ELSEIF s_app_objects-drafts = 0.
               temp47 = |No draft of { detail_app } in the draft table - nothing to read the business objects from.|.
             ELSE.
-              temp47 = |The business objects { detail_app } works with, recognized by field name in | && |{ s_app_objects-drafts } of its drafts.|.
+              temp47 = |The business objects { detail_app } works with, recognized by field name in | &&
+|{ s_app_objects-drafts } of its drafts.|.
             ENDIF.
             app_objects_text = temp47.
 
@@ -6010,8 +6014,10 @@ CLASS /z2ui5/cl_cockpit_app IMPLEMENTATION.
       temp54-text = ls_loc-text.
       APPEND temp54 TO t_loc_keys.
     ENDLOOP.
-    READ TABLE t_loc_keys WITH KEY key = users_location TRANSPORTING NO FIELDS.
-    temp55 = sy-subrc.
+    IF users_location IS NOT INITIAL.
+      READ TABLE t_loc_keys WITH KEY key = users_location TRANSPORTING NO FIELDS.
+      temp55 = sy-subrc.
+    ENDIF.
     IF users_location IS NOT INITIAL AND NOT temp55 = 0.
       CLEAR temp56.
       temp56-key = users_location.
@@ -6037,7 +6043,8 @@ CLASS /z2ui5/cl_cockpit_app IMPLEMENTATION.
     IF s_users-check_none = abap_true.
       temp58 = `User tracking is NONE - no users are recorded. Settings, User tracking.`.
     ELSEIF s_users-check_names = abap_false.
-      temp58 = `User tracking is HASH - a user is a pseudonym that changes every day, so the same ` && `person on two days is two rows. Names only with NAME (agree it with your works council).`.
+      temp58 = `User tracking is HASH - a user is a pseudonym that changes every day, so the same ` &&
+`person on two days is two rows. Names only with NAME (agree it with your works council).`.
     ELSE.
       temp58 = `User tracking is NAME - users are shown by name.`.
     ENDIF.
@@ -6183,14 +6190,17 @@ CLASS /z2ui5/cl_cockpit_app IMPLEMENTATION.
           IF s_wire_messages-error IS NOT INITIAL.
             temp46 = |Messages users saw - the recordings could not be read: { s_wire_messages-error }|.
           ELSEIF s_wire_messages-records = 0.
-            temp46 = `Messages users saw - nothing recorded. The recorder runs with the roundtrip monitor - switch ` && `it on in your user exit (check_monitor_active); the Installation tab, row Recorder, says how.`.
+            temp46 = `Messages users saw - nothing recorded. The recorder runs with the roundtrip monitor - switch ` &&
+`it on in your user exit (check_monitor_active); the Installation tab, row Recorder, says how.`.
           ELSE.
             IF s_wire_messages-check_capped = abap_true.
               temp3 = ` (the newest)`.
             ELSE.
               CLEAR temp3.
             ENDIF.
-            temp46 = |Messages users saw - message boxes, toasts and popups of { s_wire_messages-records } recorded | && |roundtrips{ temp3 } - | && |select one for the session where it was shown last|.
+            temp46 = |Messages users saw - message boxes, toasts and popups of { s_wire_messages-records } recorded | &&
+|roundtrips{ temp3 } - | &&
+|select one for the session where it was shown last|.
           ENDIF.
           wire_messages_text = temp46.
           t_wire_message_all = s_wire_messages-t_message.

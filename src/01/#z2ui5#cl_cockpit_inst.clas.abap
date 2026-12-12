@@ -686,12 +686,14 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       temp26 = cs_status-ok.
     ENDIF.
     IF lv_cdn = abap_true.
-      temp9 = `UI5 loads from a public CDN: every browser needs internet access ` && `and the page trusts that host.`.
+      temp9 = `UI5 loads from a public CDN: every browser needs internet access ` &&
+`and the page trusts that host.`.
     ELSE.
       temp9 = `UI5 loads from a host of your own.`.
     ENDIF.
     IF lv_cdn = abap_true.
-      temp11 = `Optional: serve UI5 from your system (/sap/public/bc/ui5_ui5/) and set ` && `cs_config-src in set_config_http_get.`.
+      temp11 = `Optional: serve UI5 from your system (/sap/public/bc/ui5_ui5/) and set ` &&
+`cs_config-src in set_config_http_get.`.
     ELSE.
       CLEAR temp11.
     ENDIF.
@@ -730,7 +732,9 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       temp10 = `every draft until it expires`.
     ENDIF.
     IF lv_keep > 0.
-      temp12 = `For the whole history: cs_config-draft_keep_per_chain = 0 in ` && `set_config_http_post of your user exit - the draft table then grows ` && `until the drafts expire.`.
+      temp12 = `For the whole history: cs_config-draft_keep_per_chain = 0 in ` &&
+`set_config_http_post of your user exit - the draft table then grows ` &&
+`until the drafts expire.`.
     ELSE.
       CLEAR temp12.
     ENDIF.
