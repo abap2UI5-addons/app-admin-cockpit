@@ -34,8 +34,8 @@ CLASS z2ui5_cl_cockpit_track DEFINITION PUBLIC FINAL CREATE PUBLIC.
         id_prev_app_stack TYPE string,
         uname             TYPE string,
       END OF ty_s_link.
-    TYPES ty_t_link TYPE STANDARD TABLE OF ty_s_link WITH EMPTY KEY.
-    TYPES ty_t_id TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+    TYPES ty_t_link TYPE STANDARD TABLE OF ty_s_link WITH DEFAULT KEY.
+    TYPES ty_t_id TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
 
     TYPES:
       "! What one roundtrip did, as tracked.
@@ -184,23 +184,33 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
     DATA ls_prev TYPE z2ui5_t_37.
     DATA ls_row TYPE z2ui5_t_37.
     DATA lv_prev_found TYPE abap_bool.
+        DATA ls_set TYPE z2ui5_cl_cockpit_setup=>ty_s_settings.
+        DATA lv_switch TYPE abap_bool.
+        DATA temp1 TYPE xsdboolean.
+        DATA lv_app TYPE string.
+        DATA temp15 TYPE z2ui5_t_37-draft_id.
+        DATA lv_prev_id LIKE temp15.
+          DATA temp2 TYPE xsdboolean.
+        DATA lt_link TYPE z2ui5_cl_cockpit_track=>ty_t_link.
 
     TRY.
-        DATA(ls_set) = z2ui5_cl_cockpit_setup=>get( ).
-        DATA(lv_switch) = xsdbool( ls_set-clean_mode = z2ui5_cl_cockpit_setup=>cs_clean-app_switch
-                                   OR ls_set-clean_mode = z2ui5_cl_cockpit_setup=>cs_clean-apps ).
+        ls_set = z2ui5_cl_cockpit_setup=>get( ).
+        temp1 = boolc( ls_set-clean_mode = z2ui5_cl_cockpit_setup=>cs_clean-app_switch
+OR ls_set-clean_mode = z2ui5_cl_cockpit_setup=>cs_clean-apps ).
+        lv_switch = temp1.
         IF ls_set-loc_attr IS INITIAL AND lv_switch = abap_false.
           RETURN.
         ENDIF.
-        DATA(lv_app) = to_upper( app ).
+        lv_app = to_upper( app ).
 
         " host variables named like no column (the 7.02 downport drops the @)
-        DATA(lv_prev_id) = CONV z2ui5_t_37-draft_id( draft_id_prev ).
+        temp15 = draft_id_prev.
+        lv_prev_id = temp15.
         IF lv_prev_id IS NOT INITIAL.
-          SELECT SINGLE * FROM z2ui5_t_37
-            WHERE draft_id = @lv_prev_id
-            INTO @ls_prev.
-          lv_prev_found = xsdbool( sy-subrc = 0 ).
+          SELECT SINGLE * FROM z2ui5_t_37 INTO ls_prev
+            WHERE draft_id = lv_prev_id.
+          temp2 = boolc( sy-subrc = 0 ).
+          lv_prev_found = temp2.
         ENDIF.
         result-app_prev = ls_prev-app.
 
@@ -227,7 +237,7 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
         ls_row-loc_id     = result-location.
         ls_row-timestampl = z2ui5_cl_cockpit_setup=>now( ).
         " a duplicate key is a retry of the same roundtrip - nothing to add
-        INSERT z2ui5_t_37 FROM @ls_row ##SUBRC_OK.
+        INSERT z2ui5_t_37 FROM ls_row ##SUBRC_OK.
 
         IF check_clean( mode       = ls_set-clean_mode
                         it_apps    = z2ui5_cl_cockpit_setup=>split_list( ls_set-clean_apps )
@@ -236,7 +246,7 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
                         check_prev = lv_prev_found ) = abap_false.
           RETURN.
         ENDIF.
-        DATA(lt_link) = read_links( draft_id      = draft_id
+        lt_link = read_links( draft_id      = draft_id
                                     draft_id_prev = draft_id_prev
                                     uname         = uname ).
         result-deleted = delete_drafts( it_id = prune_plan( it_link       = lt_link
@@ -251,32 +261,57 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD check_clean.
+        DATA temp3 TYPE xsdboolean.
+        DATA temp16 TYPE string.
+        DATA temp1 LIKE sy-subrc.
+        DATA temp4 TYPE xsdboolean.
 
     CASE mode.
       WHEN z2ui5_cl_cockpit_setup=>cs_clean-app_switch.
-        result = xsdbool( check_prev = abap_true AND app_prev <> app ).
+        temp3 = boolc( check_prev = abap_true AND app_prev <> app ).
+        result = temp3.
       WHEN z2ui5_cl_cockpit_setup=>cs_clean-apps.
-        IF NOT line_exists( it_apps[ table_line = to_upper( app ) ] ).
+        temp16 = to_upper( app ).
+        READ TABLE it_apps WITH KEY table_line = temp16 TRANSPORTING NO FIELDS.
+        temp1 = sy-subrc.
+        IF NOT temp1 = 0.
           RETURN.
         ENDIF.
         " on entering it - not on every roundtrip inside it
-        result = xsdbool( check_prev = abap_false OR app_prev <> app ).
+        temp4 = boolc( check_prev = abap_false OR app_prev <> app ).
+        result = temp4.
     ENDCASE.
 
   ENDMETHOD.
 
   METHOD prune_plan.
 
-    DATA lt_keep TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
-    DATA lt_by_id TYPE HASHED TABLE OF ty_s_link WITH UNIQUE KEY id.
+    TYPES temp5 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+DATA lt_keep TYPE temp5.
+    TYPES temp6 TYPE HASHED TABLE OF ty_s_link WITH UNIQUE KEY id.
+DATA lt_by_id TYPE temp6.
     DATA lv_id TYPE string.
 
-    LOOP AT it_link INTO DATA(ls_link).
+    DATA ls_link LIKE LINE OF it_link.
+    DATA temp17 LIKE LINE OF lt_keep.
+    DATA temp18 LIKE LINE OF lt_keep.
+      DATA temp19 LIKE sy-subrc.
+      DATA temp20 LIKE sy-subrc.
+    DATA temp21 TYPE string.
+      DATA temp22 LIKE sy-subrc.
+      DATA temp23 LIKE sy-subrc.
+      DATA temp2 LIKE sy-subrc.
+      DATA temp3 LIKE sy-subrc.
+      DATA temp1 LIKE sy-subrc.
+      DATA temp4 LIKE sy-subrc.
+    LOOP AT it_link INTO ls_link.
       INSERT ls_link INTO TABLE lt_by_id.
     ENDLOOP.
 
-    INSERT CONV string( draft_id ) INTO TABLE lt_keep.
-    INSERT CONV string( draft_id_prev ) INTO TABLE lt_keep.
+    temp17 = draft_id.
+    INSERT temp17 INTO TABLE lt_keep.
+    temp18 = draft_id_prev.
+    INSERT temp18 INTO TABLE lt_keep.
 
     " the app stack of the current draft, and the app each stack draft
     " came from - Back and the popups return there
@@ -287,7 +322,13 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
         EXIT.
       ENDIF.
       INSERT ls_link-id_prev_app INTO TABLE lt_keep.
-      IF ls_link-id_prev_app_stack IS INITIAL OR line_exists( lt_keep[ table_line = ls_link-id_prev_app_stack ] ).
+      IF NOT ( ls_link-id_prev_app_stack IS INITIAL ).
+        temp20 = sy-subrc.
+        READ TABLE lt_keep WITH KEY table_line = ls_link-id_prev_app_stack TRANSPORTING NO FIELDS.
+        temp19 = sy-subrc.
+        sy-subrc = temp20.
+      ENDIF.
+      IF ls_link-id_prev_app_stack IS INITIAL OR temp19 = 0.
         EXIT.
       ENDIF.
       INSERT ls_link-id_prev_app_stack INTO TABLE lt_keep.
@@ -295,7 +336,8 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
     ENDDO.
 
     " the chain behind the draft the roundtrip continued
-    READ TABLE lt_by_id INTO ls_link WITH TABLE KEY id = CONV string( draft_id_prev ).
+    temp21 = draft_id_prev.
+    READ TABLE lt_by_id INTO ls_link WITH TABLE KEY id = temp21.
     IF sy-subrc <> 0.
       RETURN.
     ENDIF.
@@ -308,9 +350,23 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
       IF sy-subrc <> 0 OR to_upper( ls_link-uname ) <> to_upper( uname ).
         EXIT.
       ENDIF.
-      IF NOT line_exists( lt_keep[ table_line = lv_id ] ) AND NOT line_exists( result[ table_line = lv_id ] ).
+      temp23 = sy-subrc.
+      READ TABLE lt_keep WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
+      temp22 = sy-subrc.
+      sy-subrc = temp23.
+      IF NOT temp22 = 0.
+        temp3 = sy-subrc.
+        READ TABLE result WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
+        temp2 = sy-subrc.
+        sy-subrc = temp3.
+      ENDIF.
+      temp4 = sy-subrc.
+      READ TABLE result WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
+      temp1 = sy-subrc.
+      sy-subrc = temp4.
+      IF NOT temp22 = 0 AND NOT temp2 = 0.
         APPEND lv_id TO result.
-      ELSEIF line_exists( result[ table_line = lv_id ] ).
+      ELSEIF temp1 = 0.
         " a cycle no framework writes - end it where it closes
         EXIT.
       ENDIF.
@@ -321,17 +377,25 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
 
   METHOD read_links.
 
-    DATA lt_seen TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+    TYPES temp7 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+DATA lt_seen TYPE temp7.
     DATA lv_id TYPE string.
+      DATA temp26 LIKE sy-subrc.
+      DATA ls_link TYPE z2ui5_cl_cockpit_track=>ty_s_link.
+      DATA temp27 LIKE sy-subrc.
 
     " the current draft and its app stack
     lv_id = draft_id.
     DO c_max_walk TIMES.
-      IF lv_id IS INITIAL OR line_exists( lt_seen[ table_line = lv_id ] ).
+      IF NOT ( lv_id IS INITIAL ).
+        READ TABLE lt_seen WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
+        temp26 = sy-subrc.
+      ENDIF.
+      IF lv_id IS INITIAL OR temp26 = 0.
         EXIT.
       ENDIF.
       INSERT lv_id INTO TABLE lt_seen.
-      DATA(ls_link) = read_link( lv_id ).
+      ls_link = read_link( lv_id ).
       IF ls_link-id IS INITIAL.
         EXIT.
       ENDIF.
@@ -342,7 +406,11 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
     " the chain behind the draft the roundtrip continued
     lv_id = draft_id_prev.
     DO c_max_walk TIMES.
-      IF lv_id IS INITIAL OR line_exists( lt_seen[ table_line = lv_id ] ).
+      IF NOT ( lv_id IS INITIAL ).
+        READ TABLE lt_seen WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
+        temp27 = sy-subrc.
+      ENDIF.
+      IF lv_id IS INITIAL OR temp27 = 0.
         EXIT.
       ENDIF.
       INSERT lv_id INTO TABLE lt_seen.
@@ -373,29 +441,32 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
     lv_key = id.
     lv_tab = z2ui5_cl_cockpit_inst=>obj_name( z2ui5_cl_cockpit_draft=>c_table ).
     TRY.
-        SELECT SINGLE id, id_prev, id_prev_app, id_prev_app_stack, uname FROM (lv_tab)
-          WHERE id = @lv_key
-          INTO CORRESPONDING FIELDS OF @ls_row.
+        SELECT SINGLE id id_prev id_prev_app id_prev_app_stack uname FROM (lv_tab) INTO CORRESPONDING FIELDS OF ls_row
+          WHERE id = lv_key.
         IF sy-subrc <> 0.
           RETURN.
         ENDIF.
       CATCH cx_root.
         RETURN.
     ENDTRY.
-    result = VALUE #( id                = ls_row-id
-                      id_prev           = ls_row-id_prev
-                      id_prev_app       = ls_row-id_prev_app
-                      id_prev_app_stack = ls_row-id_prev_app_stack
-                      uname             = ls_row-uname ).
+    CLEAR result.
+    result-id = ls_row-id.
+    result-id_prev = ls_row-id_prev.
+    result-id_prev_app = ls_row-id_prev_app.
+    result-id_prev_app_stack = ls_row-id_prev_app_stack.
+    result-uname = ls_row-uname.
 
   ENDMETHOD.
 
   METHOD delete_drafts.
 
-    DATA lt_range TYPE RANGE OF z2ui5_t_37-draft_id.
+    TYPES temp8 TYPE RANGE OF z2ui5_t_37-draft_id.
+DATA lt_range TYPE temp8.
     DATA lv_tab TYPE string.
     " named like no column - the 7.02 downport drops the @
     DATA lv_owner TYPE c LENGTH 32.
+    DATA lv_id LIKE LINE OF it_id.
+      DATA temp28 LIKE LINE OF lt_range.
 
     IF it_id IS INITIAL.
       RETURN.
@@ -405,17 +476,19 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
     " one statement for all of them - the first roundtrip after the switch
     " may find a long chain; what is left over goes with the next roundtrip,
     " and with the expiry at the latest
-    LOOP AT it_id INTO DATA(lv_id) TO c_max_delete.
-      APPEND VALUE #( sign   = `I`
-                      option = `EQ`
-                      low    = lv_id ) TO lt_range.
+    LOOP AT it_id INTO lv_id TO c_max_delete.
+      CLEAR temp28.
+      temp28-sign = `I`.
+      temp28-option = `EQ`.
+      temp28-low = lv_id.
+      APPEND temp28 TO lt_range.
     ENDLOOP.
     " the owner too - a cleanup never touches another user's draft
     DELETE FROM (lv_tab)
-      WHERE id    IN @lt_range
-        AND uname =  @lv_owner.
+      WHERE id    IN lt_range
+        AND uname =  lv_owner.
     result = sy-dbcnt.
-    DELETE FROM z2ui5_t_37 WHERE draft_id IN @lt_range.
+    DELETE FROM z2ui5_t_37 WHERE draft_id IN lt_range.
 
   ENDMETHOD.
 
@@ -425,30 +498,33 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
     DATA lv_data TYPE string.
     " named like no column - the 7.02 downport drops the @
     DATA lv_key TYPE c LENGTH 32.
+    DATA lv_val TYPE string.
+    DATA lo_loc TYPE REF TO z2ui5_if_cockpit_location.
+        DATA temp29 TYPE string.
 
     lv_key = draft_id.
     lv_tab = z2ui5_cl_cockpit_inst=>obj_name( z2ui5_cl_cockpit_draft=>c_table ).
     TRY.
-        SELECT SINGLE data FROM (lv_tab)
-          WHERE id = @lv_key
-          INTO @lv_data.
+        SELECT SINGLE data FROM (lv_tab) INTO lv_data
+          WHERE id = lv_key.
       CATCH cx_root.
         RETURN.
     ENDTRY.
-    DATA(lv_val) = value_of( xml  = lv_data
+    lv_val = value_of( xml  = lv_data
                              attr = attr ).
     IF lv_val IS INITIAL.
       RETURN.
     ENDIF.
     result = lv_val.
 
-    DATA(lo_loc) = get_location_impl( ).
+    lo_loc = get_location_impl( ).
     IF lo_loc IS NOT BOUND.
       RETURN.
     ENDIF.
     TRY.
+        temp29 = app.
         result = to_upper( lo_loc->get_location( val = lv_val
-                                                 app = CONV #( app ) ) ).
+                                                 app = temp29 ) ).
       CATCH cx_root.
         " a customer class that raises is ignored - the value as it is
         result = lv_val.
@@ -460,19 +536,23 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD value_of.
+    DATA lv_attr TYPE string.
+    DATA lv_open TYPE string.
+    DATA lv_pos TYPE i.
+    DATA lv_end TYPE i.
 
     IF xml IS INITIAL OR attr IS INITIAL.
       RETURN.
     ENDIF.
-    DATA(lv_attr) = to_upper( condense( attr ) ).
-    DATA(lv_open) = |<{ lv_attr }>|.
-    DATA(lv_pos) = find( val = xml
+    lv_attr = to_upper( condense( attr ) ).
+    lv_open = |<{ lv_attr }>|.
+    lv_pos = find( val = xml
                          sub = lv_open ).
     IF lv_pos < 0.
       RETURN.
     ENDIF.
     lv_pos = lv_pos + strlen( lv_open ).
-    DATA(lv_end) = find( val = xml
+    lv_end = find( val = xml
                          sub = `<`
                          off = lv_pos ).
     IF lv_end < 0.
@@ -511,21 +591,24 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
   METHOD get_location.
 
     DATA ls_row TYPE z2ui5_t_37.
-    DATA(lv_key) = CONV z2ui5_t_37-draft_id( draft_id ).
+    DATA temp30 TYPE z2ui5_t_37-draft_id.
+    DATA lv_key LIKE temp30.
+    DATA lv_attr TYPE z2ui5_cl_cockpit_setup=>ty_s_settings-loc_attr.
+    temp30 = draft_id.
+    lv_key = temp30.
     IF lv_key IS INITIAL.
       RETURN.
     ENDIF.
     TRY.
-        SELECT SINGLE * FROM z2ui5_t_37
-          WHERE draft_id = @lv_key
-          INTO @ls_row.
+        SELECT SINGLE * FROM z2ui5_t_37 INTO ls_row
+          WHERE draft_id = lv_key.
         IF sy-subrc = 0.
           result = ls_row-loc_id.
           RETURN.
         ENDIF.
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
-    DATA(lv_attr) = z2ui5_cl_cockpit_setup=>get( )-loc_attr.
+    lv_attr = z2ui5_cl_cockpit_setup=>get( )-loc_attr.
     IF lv_attr IS INITIAL.
       RETURN.
     ENDIF.
@@ -536,17 +619,21 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD location_text.
+    DATA lo_loc TYPE REF TO z2ui5_if_cockpit_location.
+        DATA temp31 TYPE string.
+        DATA lv_text TYPE string.
 
     result = location.
     IF location IS INITIAL.
       RETURN.
     ENDIF.
-    DATA(lo_loc) = get_location_impl( ).
+    lo_loc = get_location_impl( ).
     IF lo_loc IS NOT BOUND.
       RETURN.
     ENDIF.
     TRY.
-        DATA(lv_text) = lo_loc->get_text( CONV #( location ) ).
+        temp31 = location.
+        lv_text = lo_loc->get_text( temp31 ).
         IF lv_text IS NOT INITIAL.
           result = |{ location } - { lv_text }|.
         ENDIF.
@@ -557,14 +644,22 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD get_location_class.
+        DATA lt_classes TYPE z2ui5_cl_cockpit_setup=>ty_t_names.
+        DATA temp32 TYPE string.
+        DATA temp33 TYPE string.
 
     IF gv_location_known = abap_true.
       result = gv_location_class.
       RETURN.
     ENDIF.
     TRY.
-        DATA(lt_classes) = z2ui5_cl_cockpit_inst=>get_implementers( z2ui5_cl_cockpit_inst=>obj_name( c_location_intf ) ).
-        gv_location_class = VALUE #( lt_classes[ 1 ] OPTIONAL ).
+        lt_classes = z2ui5_cl_cockpit_inst=>get_implementers( z2ui5_cl_cockpit_inst=>obj_name( c_location_intf ) ).
+        CLEAR temp32.
+        READ TABLE lt_classes INTO temp33 INDEX 1.
+        IF sy-subrc = 0.
+          temp32 = temp33.
+        ENDIF.
+        gv_location_class = temp32.
       CATCH cx_root.
         CLEAR gv_location_class.
     ENDTRY.
@@ -574,12 +669,13 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD get_location_impl.
+    DATA lv_class TYPE string.
 
     IF go_location IS BOUND.
       result = go_location.
       RETURN.
     ENDIF.
-    DATA(lv_class) = get_location_class( ).
+    lv_class = get_location_class( ).
     IF lv_class IS INITIAL.
       RETURN.
     ENDIF.
@@ -594,9 +690,10 @@ CLASS z2ui5_cl_cockpit_track IMPLEMENTATION.
 
   METHOD purge.
 
-    DATA(lv_ts) = z2ui5_cl_cockpit_setup=>now_minus_seconds( 86400 ).
+    DATA lv_ts TYPE timestampl.
+    lv_ts = z2ui5_cl_cockpit_setup=>now_minus_seconds( 86400 ).
     TRY.
-        DELETE FROM z2ui5_t_37 WHERE timestampl < @lv_ts.
+        DELETE FROM z2ui5_t_37 WHERE timestampl < lv_ts.
         result = sy-dbcnt.
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
