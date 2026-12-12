@@ -371,15 +371,20 @@ after* days.
 ### Jira
 
 *Create ticket* creates a Jira issue by the REST API v2 (`POST
-/rest/api/2/issue`) - the same for Jira Cloud and Jira Data Center - through
-abap2UI5's HTTP client. Set up the connection outside the cockpit, with the
-credentials there and nowhere else:
+/rest/api/2/issue`) - the same for Jira Cloud and Jira Data Center - with
+the cockpit's own HTTP sender (`z2ui5_cl_cockpit_http`): no logon popup, a
+timeout of 30 seconds, the connection closed on every path, and whatever
+went wrong shown to the user who pressed the button. Set up the connection
+outside the cockpit, with the credentials there and nowhere else:
 
 - **Standard ABAP** - an SM59 destination of type G to your Jira host, with
   basic authentication: user and API token (Cloud) or a user with a personal
-  access token as password (Data Center).
+  access token as password (Data Center). The destination is its name; the
+  path `/rest/api/2/issue` is appended to the path prefix it holds.
 - **ABAP Cloud** - a communication arrangement with the outbound service;
-  its name is the destination.
+  the destination is `SCENARIO/SERVICE_ID` of the arrangement, or
+  `SCENARIO/SERVICE_ID/COMM_SYSTEM` when the scenario has more than one. A
+  name without a slash is a destination of the BTP destination service.
 
 Then name the destination, the project key, the issue type and, for the link
 in the desk, the browse URL (`https://your-company.atlassian.net/browse/`) in
@@ -927,8 +932,9 @@ npm run check           # most of what the ci workflow runs: the short-text
 p95 from the histogram, the runtime hint rules, error grouping, unused apps,
 the privacy modes and the daily salt rotation, the recorder's aggregation,
 the security traffic light and the agent check from given structures, the
-access decision, the Agents figures, when an error can be reproduced, and the
-alert rules with what a run raises and clears. The
+access decision, the Agents figures, when an error can be reproduced, the
+alert rules with what a run raises and clears, and the Jira request with what
+the HTTP sender refuses before anything is sent. The
 classes that touch the database (`ltcl_salt`, `ltcl_rec`, `ltcl_stats_db`,
 `ltcl_session_db`, `ltcl_wire_db`) are `RISK LEVEL
 DANGEROUS`: they write rows of the test app `ZZ_COCKPIT_UNIT_TEST` on days in
