@@ -5,8 +5,8 @@
 "! The connection is the destination the Settings tab names - SM59 on
 "! Standard ABAP, a communication arrangement on ABAP Cloud - with the
 "! user and the API token (Cloud) or personal access token (Data Center)
-"! kept there, never in the cockpit. abap2UI5's HTTP client sends it
-"! (z2ui5_cl_ui5_util_http, by name). A class of your own implementing
+"! kept there, never in the cockpit. The cockpit's own sender
+"! (z2ui5_cl_cockpit_http) sends it. A class of your own implementing
 "! z2ui5_if_cockpit_ticket replaces this one.
 CLASS /z2ui5/cl_cockpit_jira DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
@@ -15,6 +15,8 @@ CLASS /z2ui5/cl_cockpit_jira DEFINITION PUBLIC FINAL CREATE PUBLIC.
     INTERFACES /z2ui5/if_cockpit_ticket.
 
     CONSTANTS c_path TYPE string VALUE `/rest/api/2/issue`.
+    " seconds
+    CONSTANTS c_timeout TYPE i VALUE 30.
 
     "! The class that creates the tickets: the customer class, else this
     "! one - empty when neither is set up.
@@ -38,6 +40,15 @@ CLASS /z2ui5/cl_cockpit_jira DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE string.
 
+    "! The request that creates an issue: the body POSTed to c_path below
+    "! the destination.
+    CLASS-METHODS request_of
+      IMPORTING
+        destination   TYPE clike
+        body          TYPE string
+      RETURNING
+        VALUE(result) TYPE /z2ui5/cl_cockpit_http=>ty_s_request.
+
     "! The key of the issue Jira answered with - empty when there is none.
     CLASS-METHODS key_of
       IMPORTING
@@ -59,17 +70,6 @@ CLASS /z2ui5/cl_cockpit_jira DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CONSTANTS c_ticket_intf TYPE string VALUE `IF_COCKPIT_TICKET`.
     CONSTANTS c_own_class TYPE string VALUE `CL_COCKPIT_JIRA`.
 
-    "! POST the body to the destination - abap2UI5's HTTP client by name.
-    CLASS-METHODS post
-      IMPORTING
-        destination   TYPE clike
-        body          TYPE string
-      EXPORTING
-        status        TYPE i
-        response      TYPE string
-      RAISING
-        cx_static_check.
-
 ENDCLASS.
 
 
@@ -79,19 +79,19 @@ CLASS /z2ui5/cl_cockpit_jira IMPLEMENTATION.
 
     DATA lv_own TYPE string.
         DATA lt_class TYPE /z2ui5/cl_cockpit_setup=>ty_t_names.
-        DATA temp2 TYPE string.
-        DATA temp3 TYPE string.
+        DATA temp4 TYPE string.
+        DATA temp5 TYPE string.
       DATA ls_set TYPE /z2ui5/cl_cockpit_setup=>ty_s_settings.
     lv_own = /z2ui5/cl_cockpit_inst=>obj_name( c_own_class ).
     TRY.
         lt_class = /z2ui5/cl_cockpit_inst=>get_implementers( /z2ui5/cl_cockpit_inst=>obj_name( c_ticket_intf ) ).
         DELETE lt_class WHERE table_line = lv_own.
-        CLEAR temp2.
-        READ TABLE lt_class INTO temp3 INDEX 1.
+        CLEAR temp4.
+        READ TABLE lt_class INTO temp5 INDEX 1.
         IF sy-subrc = 0.
-          temp2 = temp3.
+          temp4 = temp5.
         ENDIF.
-        result = temp2.
+        result = temp4.
       CATCH cx_root.
         CLEAR result.
     ENDTRY.
@@ -128,27 +128,24 @@ CLASS /z2ui5/cl_cockpit_jira IMPLEMENTATION.
   METHOD /z2ui5/if_cockpit_ticket~create.
 
     DATA ls_set TYPE /z2ui5/cl_cockpit_setup=>ty_s_settings.
-        DATA lv_status TYPE i.
-        DATA lv_response TYPE string.
-        DATA lx TYPE REF TO cx_root.
+    DATA ls_req TYPE /z2ui5/cl_cockpit_http=>ty_s_request.
+    DATA ls_res TYPE /z2ui5/cl_cockpit_http=>ty_s_response.
     ls_set = /z2ui5/cl_cockpit_setup=>get( ).
-    TRY.
-        post( EXPORTING destination = ls_set-jira_dest
-                        body        = body_of( is_problem = is_problem
-                                               project    = ls_set-jira_project
-                                               issue_type = ls_set-jira_type )
-              IMPORTING status      = lv_status
-                        response    = lv_response ).
-      CATCH cx_root INTO lx.
-        result-error = |Jira could not be reached: { lx->get_text( ) }|.
-        RETURN.
-    ENDTRY.
-    result-key = key_of( lv_response ).
-    IF lv_status < 200 OR lv_status >= 300 OR result-key IS INITIAL.
+    ls_req = request_of( destination = ls_set-jira_dest
+                               body        = body_of( is_problem = is_problem
+                                                      project    = ls_set-jira_project
+                                                      issue_type = ls_set-jira_type ) ).
+    ls_res = /z2ui5/cl_cockpit_http=>send( ls_req ).
+    IF ls_res-error IS NOT INITIAL.
+      result-error = |Jira could not be reached: { ls_res-error }|.
+      RETURN.
+    ENDIF.
+    result-key = key_of( ls_res-body ).
+    IF ls_res-status < 200 OR ls_res-status >= 300 OR result-key IS INITIAL.
       CLEAR result-key.
-      result-error = |Jira answered { lv_status }: { substring( val = lv_response
-                                                               len = nmin( val1 = strlen( lv_response )
-                                                                           val2 = 300 ) ) }|.
+      result-error = |Jira answered { ls_res-status }: { substring( val = ls_res-body
+                                                                   len = nmin( val1 = strlen( ls_res-body )
+                                                                               val2 = 300 ) ) }|.
       RETURN.
     ENDIF.
     IF ls_set-jira_browse IS NOT INITIAL.
@@ -159,30 +156,30 @@ CLASS /z2ui5/cl_cockpit_jira IMPLEMENTATION.
 
   METHOD body_of.
 
-    DATA temp4 TYPE string.
+    DATA temp6 TYPE string.
     DATA lv_summary TYPE string.
     DATA lv_rest TYPE string.
-    DATA temp5 TYPE string.
+    DATA temp7 TYPE string.
     DATA temp1 TYPE string.
     DATA temp2 TYPE string.
     DATA temp3 TYPE string.
     DATA lv_description TYPE string.
-    DATA temp6 TYPE string.
+    DATA temp8 TYPE string.
     IF is_problem-text IS NOT INITIAL.
-      temp4 = is_problem-text.
+      temp6 = is_problem-text.
     ELSE.
-      temp4 = is_problem-error_text.
+      temp6 = is_problem-error_text.
     ENDIF.
-    lv_summary = |{ is_problem-app }: { temp4 }|.
+    lv_summary = |{ is_problem-app }: { temp6 }|.
     SPLIT lv_summary AT |\n| INTO lv_summary lv_rest ##NEEDED.
     IF strlen( lv_summary ) > 200.
       lv_summary = |{ substring( val = lv_summary
                                  len = 197 ) }...|.
     ENDIF.
     IF is_problem-event IS NOT INITIAL.
-      temp5 = |, event { is_problem-event }|.
+      temp7 = |, event { is_problem-event }|.
     ELSE.
-      CLEAR temp5.
+      CLEAR temp7.
     ENDIF.
     IF is_problem-location IS NOT INITIAL.
       temp1 = |Location: { is_problem-location }\n|.
@@ -200,21 +197,38 @@ CLASS /z2ui5/cl_cockpit_jira IMPLEMENTATION.
       CLEAR temp3.
     ENDIF.
     lv_description = |Reported by { is_problem-uname } on { is_problem-created } UTC\n| &&
-                           |App: { is_problem-app }{ temp5 }\n| &&
+                           |App: { is_problem-app }{ temp7 }\n| &&
                            |{ temp1 }| &&
                            |\nWhat the user wrote:\n{ is_problem-text }\n| &&
                            |{ temp2 }| &&
                            |{ temp3 }| &&
                            |\nabap2UI5 Admin Cockpit, problem { is_problem-id }|.
     IF issue_type IS INITIAL.
-      temp6 = `Task`.
+      temp8 = `Task`.
     ELSE.
-      temp6 = issue_type.
+      temp8 = issue_type.
     ENDIF.
     result = |\{"fields":\{"project":\{"key":{ json_string( to_upper( project ) ) }\},| &&
              |"summary":{ json_string( lv_summary ) },| &&
              |"description":{ json_string( lv_description ) },| &&
-             |"issuetype":\{"name":{ json_string( temp6 ) }\}\}\}|.
+             |"issuetype":\{"name":{ json_string( temp8 ) }\}\}\}|.
+
+  ENDMETHOD.
+
+  METHOD request_of.
+    DATA temp9 TYPE /z2ui5/cl_cockpit_http=>ty_t_header.
+    DATA temp10 LIKE LINE OF temp9.
+
+    result-method      = `POST`.
+    result-destination = destination.
+    result-path        = c_path.
+    result-body        = body.
+    result-timeout     = c_timeout.
+    CLEAR temp9.
+    temp10-name = `Content-Type`.
+    temp10-value = `application/json`.
+    INSERT temp10 INTO TABLE temp9.
+    result-t_header    = temp9.
 
   ENDMETHOD.
 
@@ -261,57 +275,6 @@ CLASS /z2ui5/cl_cockpit_jira IMPLEMENTATION.
       ENDCASE.
     ENDDO.
     result = |"{ lv_out }"|.
-
-  ENDMETHOD.
-
-  METHOD post.
-
-    DATA lr_req TYPE REF TO data.
-    DATA lr_res TYPE REF TO data.
-    FIELD-SYMBOLS <ls_req> TYPE any.
-    FIELD-SYMBOLS <ls_res> TYPE any.
-    FIELD-SYMBOLS <lv_any> TYPE any.
-    FIELD-SYMBOLS <lt_header> TYPE ANY TABLE.
-    FIELD-SYMBOLS <ls_header> TYPE any.
-    DATA lv_class TYPE string.
-    DATA lv_req_type TYPE string.
-    DATA lv_res_type TYPE string.
-
-    CLEAR: status, response.
-    lv_class = /z2ui5/cl_cockpit_inst=>obj_name( `CL_UI5_UTIL_HTTP` ).
-    lv_req_type = |{ lv_class }=>TY_S_CLIENT_REQ|.
-    lv_res_type = |{ lv_class }=>TY_S_HTTP_RES|.
-    CREATE DATA lr_req TYPE (lv_req_type).
-    CREATE DATA lr_res TYPE (lv_res_type).
-    ASSIGN lr_req->* TO <ls_req>.
-    ASSIGN lr_res->* TO <ls_res>.
-    ASSIGN COMPONENT `METHOD` OF STRUCTURE <ls_req> TO <lv_any>.
-    <lv_any> = `POST`.
-    ASSIGN COMPONENT `URL` OF STRUCTURE <ls_req> TO <lv_any>.
-    <lv_any> = c_path.
-    ASSIGN COMPONENT `DESTINATION` OF STRUCTURE <ls_req> TO <lv_any>.
-    <lv_any> = destination.
-    ASSIGN COMPONENT `BODY` OF STRUCTURE <ls_req> TO <lv_any>.
-    <lv_any> = body.
-    ASSIGN COMPONENT `TIMEOUT` OF STRUCTURE <ls_req> TO <lv_any>.
-    <lv_any> = 30.
-    ASSIGN COMPONENT `T_HEADER` OF STRUCTURE <ls_req> TO <lt_header>.
-    INSERT INITIAL LINE INTO TABLE <lt_header> ASSIGNING <ls_header>.
-    ASSIGN COMPONENT `N` OF STRUCTURE <ls_header> TO <lv_any>.
-    <lv_any> = `Content-Type`.
-    ASSIGN COMPONENT `V` OF STRUCTURE <ls_header> TO <lv_any>.
-    <lv_any> = `application/json`.
-
-    CALL METHOD (lv_class)=>(`CLIENT_REQUEST`)
-      EXPORTING
-        is_req = <ls_req>
-      RECEIVING
-        result = <ls_res>.
-
-    ASSIGN COMPONENT `STATUS_CODE` OF STRUCTURE <ls_res> TO <lv_any>.
-    status = <lv_any>.
-    ASSIGN COMPONENT `BODY` OF STRUCTURE <ls_res> TO <lv_any>.
-    response = <lv_any>.
 
   ENDMETHOD.
 
