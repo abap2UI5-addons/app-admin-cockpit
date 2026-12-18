@@ -23,7 +23,7 @@ CLASS z2ui5_cl_cockpit_support DEFINITION PUBLIC FINAL CREATE PUBLIC.
         info       TYPE string,
         info_state TYPE string,
       END OF ty_s_own.
-    TYPES ty_t_own TYPE STANDARD TABLE OF ty_s_own WITH EMPTY KEY.
+    TYPES ty_t_own TYPE STANDARD TABLE OF ty_s_own WITH DEFAULT KEY.
 
     DATA report_text TYPE string.
     DATA intro_text TYPE string.
@@ -78,17 +78,20 @@ CLASS z2ui5_cl_cockpit_support IMPLEMENTATION.
 
   METHOD factory.
 
-    result = NEW #( ).
+    CREATE OBJECT result.
     result->app = to_upper( app ).
     result->event = event.
 
   ENDMETHOD.
 
   METHOD own_of.
+    DATA lv_rest TYPE string.
+    DATA temp3 TYPE z2ui5_cl_cockpit_support=>ty_s_own-info.
+    DATA temp4 TYPE z2ui5_cl_cockpit_support=>ty_s_own-info_state.
 
     result-id = is_problem-id.
     result-title = is_problem-text.
-    SPLIT result-title AT |\n| INTO result-title DATA(lv_rest) ##NEEDED.
+    SPLIT result-title AT |\n| INTO result-title lv_rest ##NEEDED.
     IF result-title IS INITIAL.
       result-title = |Error in { is_problem-app }|.
     ELSEIF strlen( result-title ) > 80.
@@ -96,15 +99,26 @@ CLASS z2ui5_cl_cockpit_support IMPLEMENTATION.
                                    len = 77 ) }...|.
     ENDIF.
     result-created = |{ is_problem-created } UTC, { is_problem-app }|.
-    result-info = SWITCH #( is_problem-state
-                            WHEN z2ui5_cl_cockpit_problem=>cs_state-new      THEN `Sent`
-                            WHEN z2ui5_cl_cockpit_problem=>cs_state-progress THEN `In progress`
-                            WHEN z2ui5_cl_cockpit_problem=>cs_state-done     THEN `Done`
-                            ELSE is_problem-state ).
-    result-info_state = SWITCH #( is_problem-state
-                                  WHEN z2ui5_cl_cockpit_problem=>cs_state-progress THEN `Warning`
-                                  WHEN z2ui5_cl_cockpit_problem=>cs_state-done     THEN `Success`
-                                  ELSE `None` ).
+    CASE is_problem-state.
+      WHEN z2ui5_cl_cockpit_problem=>cs_state-new.
+        temp3 = `Sent`.
+      WHEN z2ui5_cl_cockpit_problem=>cs_state-progress.
+        temp3 = `In progress`.
+      WHEN z2ui5_cl_cockpit_problem=>cs_state-done.
+        temp3 = `Done`.
+      WHEN OTHERS.
+        temp3 = is_problem-state.
+    ENDCASE.
+    result-info = temp3.
+    CASE is_problem-state.
+      WHEN z2ui5_cl_cockpit_problem=>cs_state-progress.
+        temp4 = `Warning`.
+      WHEN z2ui5_cl_cockpit_problem=>cs_state-done.
+        temp4 = `Success`.
+      WHEN OTHERS.
+        temp4 = `None`.
+    ENDCASE.
+    result-info_state = temp4.
     IF is_problem-unread_user = abap_true.
       result-info = |{ result-info } - new answer|.
       result-info_state = `Information`.
@@ -115,30 +129,37 @@ CLASS z2ui5_cl_cockpit_support IMPLEMENTATION.
   METHOD z2ui5_if_app~main.
 
     me->client = client.
-    IF client->check_on_init( ).
+    IF client->check_on_init( ) IS NOT INITIAL.
       on_init( ).
       view_display( ).
-    ELSEIF client->check_on_navigated( ).
+    ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
       view_display( ).
-    ELSEIF client->check_on_event( ).
+    ELSEIF client->check_on_event( ) IS NOT INITIAL.
       on_event( ).
     ENDIF.
 
   ENDMETHOD.
 
   METHOD on_init.
+          DATA lo_app TYPE REF TO z2ui5_if_app.
+    DATA temp5 TYPE string.
 
     TRY.
         draft_id = client->get( )-s_draft-id_prev_app.
         IF app IS INITIAL AND draft_id IS NOT INITIAL.
-          DATA(lo_app) = client->get_app( draft_id ).
+          lo_app = client->get_app( draft_id ).
           app = cl_abap_typedescr=>describe_by_object_ref( lo_app )->get_relative_name( ).
         ENDIF.
       CATCH cx_root ##NO_HANDLER.
         " reported without the app
     ENDTRY.
+    IF app IS NOT INITIAL.
+      temp5 = | { app }|.
+    ELSE.
+      CLEAR temp5.
+    ENDIF.
     intro_text = |What does not work? The shift lead sees your report with the app| &&
-                 |{ COND #( WHEN app IS NOT INITIAL THEN | { app }| ) } and your last steps, and can answer here.|.
+                 |{ temp5 } and your last steps, and can answer here.|.
     load_own( ).
 
   ENDMETHOD.
@@ -162,24 +183,27 @@ CLASS z2ui5_cl_cockpit_support IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD on_send.
+        DATA temp6 TYPE z2ui5_cl_cockpit_problem=>ty_s_new.
+        DATA lx TYPE REF TO cx_root.
 
     IF condense( report_text ) = ``.
       client->message_toast_display( `Please describe the problem first` ).
       RETURN.
     ENDIF.
     TRY.
-        z2ui5_cl_cockpit_problem=>create( VALUE #( uname    = sy-uname
-                                                   app      = app
-                                                   event    = event
-                                                   draft_id = draft_id
-                                                   location = z2ui5_cl_cockpit_track=>get_location( draft_id = draft_id
-                                                                                                    app      = app )
-                                                   kind     = z2ui5_cl_cockpit_problem=>cs_kind-user
-                                                   text     = report_text ) ).
+        CLEAR temp6.
+        temp6-uname = sy-uname.
+        temp6-app = app.
+        temp6-event = event.
+        temp6-draft_id = draft_id.
+        temp6-location = z2ui5_cl_cockpit_track=>get_location( draft_id = draft_id app = app ).
+        temp6-kind = z2ui5_cl_cockpit_problem=>cs_kind-user.
+        temp6-text = report_text.
+        z2ui5_cl_cockpit_problem=>create( temp6 ).
         COMMIT WORK.
         CLEAR report_text.
         client->message_toast_display( `Thank you - your report was sent` ).
-      CATCH cx_root INTO DATA(lx).
+      CATCH cx_root INTO lx.
         client->message_box_display( text = |The report could not be saved: { lx->get_text( ) }|
                                      type = `error` ).
     ENDTRY.
@@ -191,7 +215,9 @@ CLASS z2ui5_cl_cockpit_support IMPLEMENTATION.
   METHOD on_reply.
 
     " only to an own report - the id comes from the browser
-    DATA(ls_problem) = z2ui5_cl_cockpit_problem=>get( chat_id ).
+    DATA ls_problem TYPE z2ui5_cl_cockpit_problem=>ty_s_problem.
+        DATA lx TYPE REF TO cx_root.
+    ls_problem = z2ui5_cl_cockpit_problem=>get( chat_id ).
     IF ls_problem-uname <> to_upper( sy-uname ) OR condense( reply_text ) = ``.
       RETURN.
     ENDIF.
@@ -201,7 +227,7 @@ CLASS z2ui5_cl_cockpit_support IMPLEMENTATION.
                                                check_lead = abap_false ).
         COMMIT WORK.
         CLEAR reply_text.
-      CATCH cx_root INTO DATA(lx).
+      CATCH cx_root INTO lx.
         client->message_box_display( text = |The answer could not be saved: { lx->get_text( ) }|
                                      type = `error` ).
     ENDTRY.
@@ -211,19 +237,28 @@ CLASS z2ui5_cl_cockpit_support IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD load_own.
+    DATA temp7 TYPE z2ui5_cl_cockpit_problem=>ty_t_problem.
+    DATA ls_problem LIKE LINE OF temp7.
+    DATA temp8 TYPE string.
 
     CLEAR t_own.
-    LOOP AT z2ui5_cl_cockpit_problem=>list_own( ) INTO DATA(ls_problem) TO 20.
+    temp7 = z2ui5_cl_cockpit_problem=>list_own( ).
+    LOOP AT temp7 INTO ls_problem TO 20.
       APPEND own_of( ls_problem ) TO t_own.
     ENDLOOP.
-    own_title = COND #( WHEN t_own IS INITIAL THEN `My reports - none yet`
-                        ELSE |My reports - { lines( t_own ) }, select one to see the answers| ).
+    IF t_own IS INITIAL.
+      temp8 = `My reports - none yet`.
+    ELSE.
+      temp8 = |My reports - { lines( t_own ) }, select one to see the answers|.
+    ENDIF.
+    own_title = temp8.
 
   ENDMETHOD.
 
   METHOD load_chat.
 
-    DATA(ls_problem) = z2ui5_cl_cockpit_problem=>get( chat_id ).
+    DATA ls_problem TYPE z2ui5_cl_cockpit_problem=>ty_s_problem.
+    ls_problem = z2ui5_cl_cockpit_problem=>get( chat_id ).
     IF ls_problem-uname <> to_upper( sy-uname ).
       CLEAR: chat_id, chat_shown, t_msg.
       RETURN.
@@ -240,18 +275,21 @@ CLASS z2ui5_cl_cockpit_support IMPLEMENTATION.
 
   METHOD view_display.
 
-    DATA(popup) = z2ui5_cl_ui5_view_builder=>factory(
+    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA dialog TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA content TYPE REF TO z2ui5_cl_ui5_view_builder.
+    popup = z2ui5_cl_ui5_view_builder=>factory(
         )->ele( n = `FragmentDefinition` ns = `core`
             )->a( n = `xmlns`      v = `sap.m`
             )->a( n = `xmlns:core` v = `sap.ui.core` ).
 
-    DATA(dialog) = popup->ele( `Dialog`
+    dialog = popup->ele( `Dialog`
         )->a( n = `title`        v = `Report a problem`
         )->a( n = `icon`         v = `sap-icon://headset`
         )->a( n = `contentWidth` v = `40rem`
         )->a( n = `resizable`    v = `true` ).
 
-    DATA(content) = dialog->ele( `content`
+    content = dialog->ele( `content`
         )->ele( `VBox`
             )->a( n = `class` v = `sapUiSmallMargin` ).
 
