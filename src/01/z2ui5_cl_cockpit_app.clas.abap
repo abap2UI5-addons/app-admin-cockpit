@@ -181,7 +181,11 @@ CLASS z2ui5_cl_cockpit_app DEFINITION PUBLIC FINAL CREATE PUBLIC.
     METHODS view_claim
       IMPORTING
         message TYPE string OPTIONAL.
-    METHODS on_claim.
+    "! The claim screen and its event. abap_true once the user claimed the
+    "! role - the caller then builds the cockpit like a first start.
+    METHODS on_claim
+      RETURNING
+        VALUE(result) TYPE abap_bool.
     METHODS popup_app.
     METHODS popup_error.
     METHODS popup_confirm_delete.
@@ -288,13 +292,20 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
 
   METHOD z2ui5_if_app~main.
 
+    DATA claimed TYPE abap_bool.
+
     me->client = client.
 
     " a fresh installation: no administrator, no customer class - nothing
-    " but the claim screen, for everybody, until the first user claims
+    " but the claim screen, for everybody, until the first user claims.
+    " A successful claim goes on below as the first start of the cockpit,
+    " so it gets what every start gets - the rights decided, the enum
+    " defaults set (without them the view terminates in the browser)
     IF z2ui5_cl_cockpit_auth=>get_mode( ) = z2ui5_cl_cockpit_auth=>cs_mode-claim.
-      on_claim( ).
-      RETURN.
+      claimed = on_claim( ).
+      IF claimed = abap_false.
+        RETURN.
+      ENDIF.
     ENDIF.
 
     IF z2ui5_cl_cockpit_auth=>check( z2ui5_if_cockpit_auth=>cs_action-display ) = abap_false.
@@ -320,7 +331,13 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
     ENDIF.
     repro_enabled = repro_allowed.
 
-    IF client->check_on_init( ).
+    IF claimed = abap_true.
+      model_init( ).
+      view_display( ).
+      client->message_box_display( text = |{ sy-uname } is the administrator of the admin cockpit now. Add further | &&
+                                          |administrators on the Settings tab - the claim is in its change log.|
+                                   type = `success` ).
+    ELSEIF client->check_on_init( ).
       model_init( ).
       view_display( ).
     ELSEIF client->check_on_navigated( ).
@@ -3236,13 +3253,10 @@ CLASS z2ui5_cl_cockpit_app IMPLEMENTATION.
   METHOD on_claim.
 
     IF client->check_on_event( `CLAIM_ROLE` ).
-      IF z2ui5_cl_cockpit_auth=>claim( ) = abap_true.
-        model_init( ).
-        view_display( ).
-        client->message_box_display( text = |{ sy-uname } is the administrator of the admin cockpit now. Add further | &&
-                                            |administrators on the Settings tab - the claim is in its change log.|
-                                     type = `success` ).
-      ELSE.
+      " the cockpit itself is built by main( ), with the rights and the
+      " enum defaults of every other start
+      result = z2ui5_cl_cockpit_auth=>claim( ).
+      IF result = abap_false.
         view_claim( `Somebody else claimed the administrator role a moment ago - ask that user to add you.` ).
       ENDIF.
       RETURN.
