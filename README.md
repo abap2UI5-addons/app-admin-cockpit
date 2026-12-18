@@ -14,6 +14,8 @@ their phases, the draft table and a security traffic light of the
 installation. It is itself an abap2UI5 app, installed with abapGit next to
 abap2UI5, for the administrators and IT leads who run it.
 
+[![The Overview tab: active users, roundtrips, p95 response time, error rate, draft table rows and failed steps of today](docs/readme/overview.webp)](#screenshots)
+
 > Part of [abap2UI5-addons](https://github.com/abap2UI5-addons) - addons and apps for [abap2UI5](https://github.com/abap2UI5/abap2UI5), installed with [abapGit](https://abapgit.org).
 
 ## Why
@@ -162,8 +164,18 @@ traffic light. That is the quick win.
 
 ## Screenshots
 
-*Placeholder - screenshots of the Overview, Errors and Installation & Security
-tabs follow with the first release.*
+The Overview is the picture at the top of this page. The **Errors** tab groups
+the failed roundtrips by app, event, exception class and first line:
+
+![The Errors tab: four errors of one app, grouped by event and exception class, with first and last seen](docs/readme/errors.webp)
+
+**Installation & Security** needs no logging - the installation and the
+security traffic light, read from the configuration abap2UI5 computes:
+
+![The Installation & Security tab: version, platform, UI5 bootstrap, theme, draft expiry, and the security checks with their value, why they matter and how to fix them](docs/readme/security.webp)
+
+Taken on the transpiled runtime of abap2UI5 (no SAP system) with made-up
+roundtrips of six demo apps.
 
 ## How the monitor works
 
