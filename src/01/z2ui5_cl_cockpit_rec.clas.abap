@@ -16,6 +16,8 @@
 "!   (the Live tab)
 "! - Z2UI5_T_25 - only for errors and for slow roundtrips: one raw row
 "!   with the phase breakdown and the full error text
+"! - Z2UI5_T_38 - only for a roundtrip with a location (loc_attr): the
+"!   figures per UTC day, app and location, lock-free like Z2UI5_T_22
 CLASS z2ui5_cl_cockpit_rec DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
   PUBLIC SECTION.
