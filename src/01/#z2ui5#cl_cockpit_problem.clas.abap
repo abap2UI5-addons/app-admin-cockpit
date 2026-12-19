@@ -556,8 +556,7 @@ CLASS /z2ui5/cl_cockpit_problem IMPLEMENTATION.
                       state       = is_row-prb_state
                       kind        = is_row-prb_kind
                       assigned    = is_row-assigned
-                      changed     = COND #( WHEN is_row-changed_at IS NOT INITIAL
-                                            THEN /z2ui5/cl_cockpit_setup=>ts_text( is_row-changed_at ) )
+                      changed     = /z2ui5/cl_cockpit_setup=>ts_text( is_row-changed_at )
                       changed_by  = is_row-changed_by
                       ticket      = is_row-ticket
                       unread_user = is_row-unread_user
