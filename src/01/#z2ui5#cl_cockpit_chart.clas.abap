@@ -121,6 +121,7 @@ CLASS /z2ui5/cl_cockpit_chart DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE string.
 
+    "! A text cut to len characters, the last three of them "...".
     CLASS-METHODS cut
       IMPORTING
         val           TYPE clike
@@ -160,7 +161,7 @@ CLASS /z2ui5/cl_cockpit_chart IMPLEMENTATION.
     result = val.
     IF strlen( result ) > len AND len > 3.
       result = |{ substring( val = result
-                             len = len - 1 ) }...|.
+                             len = len - 3 ) }...|.
     ENDIF.
 
   ENDMETHOD.

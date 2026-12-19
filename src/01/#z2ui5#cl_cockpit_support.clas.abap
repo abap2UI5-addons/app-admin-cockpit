@@ -229,7 +229,8 @@ CLASS /z2ui5/cl_cockpit_support IMPLEMENTATION.
       RETURN.
     ENDIF.
     t_msg = /z2ui5/cl_cockpit_problem=>get_messages( chat_id ).
-    chat_title = |{ own_of( ls_problem )-title } - { own_of( ls_problem )-info }|.
+    DATA(ls_own) = own_of( ls_problem ).
+    chat_title = |{ ls_own-title } - { ls_own-info }|.
     chat_shown = abap_true.
     /z2ui5/cl_cockpit_problem=>mark_read( id         = chat_id
                                          check_lead = abap_false ).

@@ -384,8 +384,9 @@ CLASS /z2ui5/cl_cockpit_desk IMPLEMENTATION.
       DATA(ls_row) = CORRESPONDING ty_s_row( ls_problem ).
       ls_row-title = ls_problem-text.
       SPLIT ls_row-title AT |\n| INTO ls_row-title DATA(lv_rest) ##NEEDED.
+      " list( ) reads no error text - the app, like the user's own list
       IF ls_row-title IS INITIAL.
-        ls_row-title = |Error: { ls_problem-error_text }|.
+        ls_row-title = |Error in { ls_problem-app }|.
       ENDIF.
       ls_row-location = /z2ui5/cl_cockpit_track=>location_text( ls_problem-location ).
       ls_row-ticket = head_of( val = ls_problem-ticket
