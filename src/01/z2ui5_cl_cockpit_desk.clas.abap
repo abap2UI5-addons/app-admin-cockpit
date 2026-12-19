@@ -43,7 +43,7 @@ CLASS z2ui5_cl_cockpit_desk DEFINITION PUBLIC FINAL CREATE PUBLIC.
         ticket     TYPE string,
         unread     TYPE string,
       END OF ty_s_row.
-    TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
+    TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
 
     TYPES:
       BEGIN OF ty_s_detail,
@@ -173,13 +173,17 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
 
   METHOD head_of.
 
-    SPLIT val AT sep INTO result DATA(lv_rest) ##NEEDED.
+    DATA lv_rest TYPE string.
+    SPLIT val AT sep INTO result lv_rest ##NEEDED.
 
   ENDMETHOD.
 
   METHOD link_for.
 
-    DATA(lv_id) = condense( CONV string( draft_id ) ).
+    DATA temp1 TYPE string.
+    DATA lv_id TYPE string.
+    temp1 = draft_id.
+    lv_id = condense( temp1 ).
     result = href.
     IF result CS `z2ui5-xapp-state=`.
       REPLACE FIRST OCCURRENCE OF REGEX `z2ui5-xapp-state=[A-Za-z0-9]*` IN result
@@ -193,6 +197,7 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD z2ui5_if_app~main.
+      DATA temp2 TYPE string.
 
     me->client = client.
     IF check_access( ) = abap_false.
@@ -200,15 +205,20 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    IF client->check_on_init( ).
-      view_mode = COND #( WHEN check_admin = abap_true THEN cs_view-admin ELSE cs_view-lead ).
+    IF client->check_on_init( ) IS NOT INITIAL.
+      IF check_admin = abap_true.
+        temp2 = cs_view-admin.
+      ELSE.
+        temp2 = cs_view-lead.
+      ENDIF.
+      view_mode = temp2.
       show_done = check_admin.
       load_list( ).
       view_display( ).
-    ELSEIF client->check_on_navigated( ).
+    ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
       load_list( ).
       view_display( ).
-    ELSEIF client->check_on_event( ).
+    ELSEIF client->check_on_event( ) IS NOT INITIAL.
       on_event( ).
     ENDIF.
     client->timer_set( event    = `TIMER`
@@ -218,23 +228,31 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD check_access.
+      DATA temp3 TYPE z2ui5_cl_cockpit_setup=>ty_t_names.
+    DATA temp1 TYPE xsdboolean.
+    DATA temp2 TYPE xsdboolean.
 
     check_admin = z2ui5_cl_cockpit_auth=>check( z2ui5_if_cockpit_auth=>cs_action-change ).
     IF check_admin = abap_true.
-      t_scope = VALUE #( ( `*` ) ).
+      CLEAR temp3.
+      INSERT `*` INTO TABLE temp3.
+      t_scope = temp3.
     ELSE.
       t_scope = z2ui5_cl_cockpit_setup=>get_scopes( z2ui5_cl_cockpit_setup=>cs_role-lead ).
     ENDIF.
-    check_details = xsdbool( check_admin = abap_true OR z2ui5_cl_cockpit_exit=>check_details( ) = abap_true ).
+    temp1 = boolc( check_admin = abap_true OR z2ui5_cl_cockpit_exit=>check_details( ) = abap_true ).
+    check_details = temp1.
     admin_shown = check_admin.
     IF check_admin = abap_false.
       view_mode = cs_view-lead.
     ENDIF.
-    result = xsdbool( t_scope IS NOT INITIAL ).
+    temp2 = boolc( t_scope IS NOT INITIAL ).
+    result = temp2.
 
   ENDMETHOD.
 
   METHOD on_event.
+        DATA lx TYPE REF TO cx_root.
 
     TRY.
         CASE client->get_event( ).
@@ -256,7 +274,7 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
           WHEN OTHERS.
             on_event_detail( ).
         ENDCASE.
-      CATCH cx_root INTO DATA(lx).
+      CATCH cx_root INTO lx.
         client->message_box_display( lx ).
     ENDTRY.
 
@@ -264,17 +282,25 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
 
   METHOD on_event_detail.
 
-    DATA(ls_problem) = get_selected( ).
+    DATA ls_problem TYPE z2ui5_cl_cockpit_problem=>ty_s_problem.
+        DATA temp5 TYPE string.
+        DATA lv_state LIKE temp5.
+    ls_problem = get_selected( ).
     IF ls_problem-id IS INITIAL.
       client->popup_destroy( ).
       RETURN.
     ENDIF.
     CASE client->get_event( ).
       WHEN `PROGRESS` OR `DONE` OR `REOPEN`.
-        DATA(lv_state) = SWITCH string( client->get_event( )
-                                        WHEN `PROGRESS` THEN z2ui5_cl_cockpit_problem=>cs_state-progress
-                                        WHEN `DONE`     THEN z2ui5_cl_cockpit_problem=>cs_state-done
-                                        ELSE z2ui5_cl_cockpit_problem=>cs_state-new ).
+        CASE client->get_event( ).
+          WHEN `PROGRESS`.
+            temp5 = z2ui5_cl_cockpit_problem=>cs_state-progress.
+          WHEN `DONE`.
+            temp5 = z2ui5_cl_cockpit_problem=>cs_state-done.
+          WHEN OTHERS.
+            temp5 = z2ui5_cl_cockpit_problem=>cs_state-new.
+        ENDCASE.
+        lv_state = temp5.
         z2ui5_cl_cockpit_problem=>set_state( id    = selected_id
                                              state = lv_state ).
         z2ui5_cl_cockpit_auth=>log( action = z2ui5_cl_cockpit_auth=>cs_log-problem
@@ -306,28 +332,39 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
 
   METHOD on_takeover.
 
-    DATA(ls_problem) = get_selected( ).
+    DATA ls_problem TYPE z2ui5_cl_cockpit_problem=>ty_s_problem.
+    DATA lv_copy TYPE string.
+    DATA temp6 TYPE string.
+    DATA temp7 TYPE string_table.
+    ls_problem = get_selected( ).
     IF ls_problem-draft_id IS INITIAL.
       client->message_box_display( text = `This report names no session to take over.`
                                    type = `warning` ).
       RETURN.
     ENDIF.
-    DATA(lv_copy) = z2ui5_cl_cockpit_draft=>copy_draft( ls_problem-draft_id ).
+    lv_copy = z2ui5_cl_cockpit_draft=>copy_draft( ls_problem-draft_id ).
     IF lv_copy IS INITIAL.
       client->message_box_display( text = `The session has ended - its state expired and was deleted.`
                                    type = `warning` ).
       RETURN.
     ENDIF.
+    IF check_debug = abap_true.
+      temp6 = ` to debug`.
+    ELSE.
+      CLEAR temp6.
+    ENDIF.
     z2ui5_cl_cockpit_auth=>log( action = z2ui5_cl_cockpit_auth=>cs_log-takeover
                                 text   = |session of { ls_problem-uname } in { ls_problem-app } | &&
                                          |(draft { ls_problem-draft_id }) taken over{
-                                         COND #( WHEN check_debug = abap_true THEN ` to debug` ) }| ).
+                                         temp6 }| ).
     COMMIT WORK.
     s_detail-link = link_for( href     = client->app_state_get_href( )
                               draft_id = lv_copy ).
     link_shown = abap_true.
+    CLEAR temp7.
+    INSERT s_detail-link INTO TABLE temp7.
     client->follow_up_action( val   = z2ui5_if_client=>cs_event-open_new_tab
-                              t_arg = VALUE #( ( s_detail-link ) ) ).
+                              t_arg = temp7 ).
     IF check_debug = abap_true.
       client->message_box_display(
           text  = |To debug: set an external (user) breakpoint for { sy-uname } in { ls_problem-app }, | &&
@@ -341,20 +378,29 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
 
   METHOD on_ticket.
 
-    DATA(ls_problem) = get_selected( ).
+    DATA ls_problem TYPE z2ui5_cl_cockpit_problem=>ty_s_problem.
+    DATA temp9 TYPE z2ui5_if_cockpit_ticket=>ty_s_problem.
+    DATA ls_ticket TYPE z2ui5_if_cockpit_ticket=>ty_s_ticket.
+    DATA temp10 TYPE string.
+    ls_problem = get_selected( ).
     IF ls_problem-ticket IS NOT INITIAL.
       RETURN.
     ENDIF.
-    DATA(ls_ticket) = z2ui5_cl_cockpit_jira=>create( CORRESPONDING #( ls_problem ) ).
+    CLEAR temp9.
+    MOVE-CORRESPONDING ls_problem TO temp9.
+    ls_ticket = z2ui5_cl_cockpit_jira=>create( temp9 ).
     IF ls_ticket-key IS INITIAL.
       client->message_box_display( text = ls_ticket-error
                                    type = `error` ).
       RETURN.
     ENDIF.
+    IF ls_ticket-url IS NOT INITIAL.
+      temp10 = |{ ls_ticket-key } { ls_ticket-url }|.
+    ELSE.
+      temp10 = ls_ticket-key.
+    ENDIF.
     z2ui5_cl_cockpit_problem=>set_ticket( id     = selected_id
-                                          ticket = COND #( WHEN ls_ticket-url IS NOT INITIAL
-                                                           THEN |{ ls_ticket-key } { ls_ticket-url }|
-                                                           ELSE ls_ticket-key ) ).
+                                          ticket = temp10 ).
     z2ui5_cl_cockpit_auth=>log( action = z2ui5_cl_cockpit_auth=>cs_log-ticket
                                 text   = |problem { selected_id }: ticket { ls_ticket-key }| ).
     COMMIT WORK.
@@ -377,61 +423,125 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
 
   METHOD load_list.
 
-    DATA(lt_problem) = z2ui5_cl_cockpit_problem=>list( it_scope   = t_scope
+    DATA lt_problem TYPE z2ui5_cl_cockpit_problem=>ty_t_problem.
+    DATA ls_problem LIKE LINE OF lt_problem.
+      DATA temp11 TYPE ty_s_row.
+      DATA ls_row LIKE temp11.
+      DATA lv_rest TYPE string.
+      DATA temp12 TYPE z2ui5_cl_cockpit_desk=>ty_s_row-unread.
+    DATA lv_open TYPE i.
+    DATA temp13 TYPE string.
+    DATA temp14 TYPE string.
+    DATA temp1 LIKE sy-subrc.
+    lt_problem = z2ui5_cl_cockpit_problem=>list( it_scope   = t_scope
                                                        check_done = show_done ).
     CLEAR t_row.
-    LOOP AT lt_problem INTO DATA(ls_problem).
-      DATA(ls_row) = CORRESPONDING ty_s_row( ls_problem ).
+    LOOP AT lt_problem INTO ls_problem.
+      CLEAR temp11.
+      MOVE-CORRESPONDING ls_problem TO temp11.
+      ls_row = temp11.
       ls_row-title = ls_problem-text.
-      SPLIT ls_row-title AT |\n| INTO ls_row-title DATA(lv_rest) ##NEEDED.
+      SPLIT ls_row-title AT |\n| INTO ls_row-title lv_rest ##NEEDED.
       IF ls_row-title IS INITIAL.
         ls_row-title = |Error: { ls_problem-error_text }|.
       ENDIF.
       ls_row-location = z2ui5_cl_cockpit_track=>location_text( ls_problem-location ).
       ls_row-ticket = head_of( val = ls_problem-ticket
                                sep = ` ` ).
-      ls_row-unread = COND #( WHEN ls_problem-unread_lead = abap_true THEN `sap-icon://email` ).
+      IF ls_problem-unread_lead = abap_true.
+        temp12 = `sap-icon://email`.
+      ELSE.
+        CLEAR temp12.
+      ENDIF.
+      ls_row-unread = temp12.
       state_of( EXPORTING state  = ls_problem-state
                 IMPORTING text   = ls_row-state_text
                           vstate = ls_row-state ).
       APPEND ls_row TO t_row.
     ENDLOOP.
-    DATA(lv_open) = 0.
+    lv_open = 0.
     LOOP AT lt_problem TRANSPORTING NO FIELDS WHERE state <> z2ui5_cl_cockpit_problem=>cs_state-done.
       lv_open = lv_open + 1.
     ENDLOOP.
-    list_title = |Reported problems - { lv_open } open{ COND #( WHEN show_done = abap_true
-                                                               THEN |, { lines( t_row ) - lv_open } done| ) }|.
-    scope_text = COND #( WHEN line_exists( t_scope[ table_line = `*` ] )
-                         THEN `All locations`
-                         ELSE |Your locations: { concat_lines_of( table = t_scope sep = `, ` ) }| ).
+    IF show_done = abap_true.
+      temp13 = |, { lines( t_row ) - lv_open } done|.
+    ELSE.
+      CLEAR temp13.
+    ENDIF.
+    list_title = |Reported problems - { lv_open } open{ temp13 }|.
+    READ TABLE t_scope WITH KEY table_line = `*` TRANSPORTING NO FIELDS.
+    temp1 = sy-subrc.
+    IF temp1 = 0.
+      temp14 = `All locations`.
+    ELSE.
+      temp14 = |Your locations: { concat_lines_of( table = t_scope sep = `, ` ) }|.
+    ENDIF.
+    scope_text = temp14.
 
   ENDMETHOD.
 
   METHOD load_detail.
 
-    DATA(ls_problem) = get_selected( ).
+    DATA ls_problem TYPE z2ui5_cl_cockpit_problem=>ty_s_problem.
+    DATA lv_link LIKE s_detail-link.
+    DATA lv_state TYPE string.
+    DATA temp15 TYPE string.
+    DATA temp2 TYPE string.
+    DATA temp1 TYPE string.
+    DATA temp16 TYPE z2ui5_cl_cockpit_desk=>ty_s_detail-text.
+    DATA temp17 TYPE z2ui5_cl_cockpit_desk=>ty_s_detail-error_text.
+    DATA temp3 TYPE xsdboolean.
+    DATA temp4 TYPE xsdboolean.
+    DATA temp5 TYPE xsdboolean.
+    DATA temp6 TYPE xsdboolean.
+    DATA temp7 TYPE xsdboolean.
+    DATA temp8 TYPE xsdboolean.
+    DATA temp9 TYPE xsdboolean.
+    DATA temp10 TYPE xsdboolean.
+    ls_problem = get_selected( ).
     " the link of a takeover stays while the problem is open
-    DATA(lv_link) = s_detail-link.
+    lv_link = s_detail-link.
     CLEAR: s_detail, t_msg.
     s_detail-link = lv_link.
     IF ls_problem-id IS INITIAL.
       RETURN.
     ENDIF.
     state_of( EXPORTING state = ls_problem-state
-              IMPORTING text  = DATA(lv_state) ).
+              IMPORTING text  = lv_state ).
     s_detail-title = |{ ls_problem-app } - { lv_state }|.
+    IF ls_problem-location IS NOT INITIAL.
+      temp15 = |, { z2ui5_cl_cockpit_track=>location_text( ls_problem-location ) }|.
+    ELSE.
+      CLEAR temp15.
+    ENDIF.
+    IF ls_problem-event IS NOT INITIAL.
+      temp2 = |, event { ls_problem-event }|.
+    ELSE.
+      CLEAR temp2.
+    ENDIF.
+    IF ls_problem-assigned IS NOT INITIAL.
+      temp1 = |, assigned to { ls_problem-assigned }|.
+    ELSE.
+      CLEAR temp1.
+    ENDIF.
     s_detail-info = |Reported by { ls_problem-uname } on { ls_problem-created } UTC| &&
-                    |{ COND #( WHEN ls_problem-location IS NOT INITIAL
-                               THEN |, { z2ui5_cl_cockpit_track=>location_text( ls_problem-location ) }| ) }| &&
-                    |{ COND #( WHEN ls_problem-event IS NOT INITIAL THEN |, event { ls_problem-event }| ) }| &&
-                    |{ COND #( WHEN ls_problem-assigned IS NOT INITIAL THEN |, assigned to { ls_problem-assigned }| ) }|.
-    s_detail-text = COND #( WHEN ls_problem-text IS INITIAL THEN `(no text - sent from the error popup)`
-                            ELSE ls_problem-text ).
+                    |{ temp15 }| &&
+                    |{ temp2 }| &&
+                    |{ temp1 }|.
+    IF ls_problem-text IS INITIAL.
+      temp16 = `(no text - sent from the error popup)`.
+    ELSE.
+      temp16 = ls_problem-text.
+    ENDIF.
+    s_detail-text = temp16.
     " the details only for who may see them - the short text for the others
-    s_detail-error_text = COND #( WHEN check_details = abap_true THEN ls_problem-error_text
-                                  ELSE head_of( val = ls_problem-error_text
-                                                sep = cl_abap_char_utilities=>newline ) ).
+    IF check_details = abap_true.
+      temp17 = ls_problem-error_text.
+    ELSE.
+      temp17 = head_of( val = ls_problem-error_text
+sep = cl_abap_char_utilities=>newline ).
+    ENDIF.
+    s_detail-error_text = temp17.
     s_detail-actions = ls_problem-actions.
     s_detail-ticket = head_of( val = ls_problem-ticket
                                sep = ` ` ).
@@ -439,14 +549,22 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
       s_detail-ticket_url = substring_after( val = ls_problem-ticket
                                              sub = ` ` ).
     ENDIF.
-    error_shown = xsdbool( s_detail-error_text IS NOT INITIAL ).
-    actions_shown = xsdbool( s_detail-actions IS NOT INITIAL ).
-    can_progress = xsdbool( ls_problem-state = z2ui5_cl_cockpit_problem=>cs_state-new ).
-    can_done = xsdbool( ls_problem-state <> z2ui5_cl_cockpit_problem=>cs_state-done ).
-    can_reopen = xsdbool( ls_problem-state = z2ui5_cl_cockpit_problem=>cs_state-done ).
-    can_takeover = xsdbool( ls_problem-draft_id IS NOT INITIAL ).
-    can_debug = xsdbool( can_takeover = abap_true AND check_admin = abap_true AND view_mode = cs_view-admin ).
-    can_ticket = xsdbool( ls_problem-ticket IS INITIAL AND z2ui5_cl_cockpit_jira=>get_class( ) IS NOT INITIAL ).
+    temp3 = boolc( s_detail-error_text IS NOT INITIAL ).
+    error_shown = temp3.
+    temp4 = boolc( s_detail-actions IS NOT INITIAL ).
+    actions_shown = temp4.
+    temp5 = boolc( ls_problem-state = z2ui5_cl_cockpit_problem=>cs_state-new ).
+    can_progress = temp5.
+    temp6 = boolc( ls_problem-state <> z2ui5_cl_cockpit_problem=>cs_state-done ).
+    can_done = temp6.
+    temp7 = boolc( ls_problem-state = z2ui5_cl_cockpit_problem=>cs_state-done ).
+    can_reopen = temp7.
+    temp8 = boolc( ls_problem-draft_id IS NOT INITIAL ).
+    can_takeover = temp8.
+    temp9 = boolc( can_takeover = abap_true AND check_admin = abap_true AND view_mode = cs_view-admin ).
+    can_debug = temp9.
+    temp10 = boolc( ls_problem-ticket IS INITIAL AND z2ui5_cl_cockpit_jira=>get_class( ) IS NOT INITIAL ).
+    can_ticket = temp10.
     t_msg = z2ui5_cl_cockpit_problem=>get_messages( selected_id ).
     z2ui5_cl_cockpit_problem=>mark_read( id         = selected_id
                                          check_lead = abap_true ).
@@ -456,7 +574,8 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
 
   METHOD view_no_auth.
 
-    DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
+    DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
+    view = z2ui5_cl_ui5_view_builder=>factory(
         )->ele( n = `View` ns = `mvc`
             )->a( n = `xmlns`        v = `sap.m`
             )->a( n = `xmlns:mvc`    v = `sap.ui.core.mvc`
@@ -476,7 +595,10 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
 
   METHOD view_display.
 
-    DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
+    DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA temp18 TYPE string.
+    DATA page TYPE REF TO z2ui5_cl_ui5_view_builder.
+    view = z2ui5_cl_ui5_view_builder=>factory(
         )->ele( n = `View` ns = `mvc`
             )->a( n = `xmlns`        v = `sap.m`
             )->a( n = `xmlns:mvc`    v = `sap.ui.core.mvc`
@@ -484,11 +606,15 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
             )->a( n = `displayBlock` v = `true`
             )->a( n = `height`       v = `100%` ).
 
-    DATA(page) = view->ele( `Shell`
+    IF client->check_app_prev_stack( ) = abap_true.
+      temp18 = `true`.
+    ELSE.
+      temp18 = `false`.
+    ENDIF.
+    page = view->ele( `Shell`
         )->ele( `Page`
             )->a( n = `title`          v = `Problem desk`
-            )->a( n = `showNavButton`  v = COND #( WHEN client->check_app_prev_stack( ) = abap_true
-                                                   THEN `true` ELSE `false` )
+            )->a( n = `showNavButton`  v = temp18
             )->a( n = `navButtonPress` v = client->_event( `BACK` ) ).
 
     page->ele( `headerContent`
@@ -519,7 +645,14 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
 
   METHOD view_table.
 
-    DATA(lv_admin) = COND string( WHEN view_mode = cs_view-admin THEN `true` ELSE `false` ).
+    DATA temp19 TYPE string.
+    DATA lv_admin LIKE temp19.
+    IF view_mode = cs_view-admin.
+      temp19 = `true`.
+    ELSE.
+      temp19 = `false`.
+    ENDIF.
+    lv_admin = temp19.
 
     io_parent->ele( `Table`
         )->a( n = `items`      v = client->_bind( t_row )
@@ -633,17 +766,20 @@ CLASS z2ui5_cl_cockpit_desk IMPLEMENTATION.
 
   METHOD popup_detail.
 
-    DATA(popup) = z2ui5_cl_ui5_view_builder=>factory(
+    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA dialog TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA content TYPE REF TO z2ui5_cl_ui5_view_builder.
+    popup = z2ui5_cl_ui5_view_builder=>factory(
         )->ele( n = `FragmentDefinition` ns = `core`
             )->a( n = `xmlns`      v = `sap.m`
             )->a( n = `xmlns:core` v = `sap.ui.core` ).
 
-    DATA(dialog) = popup->ele( `Dialog`
+    dialog = popup->ele( `Dialog`
         )->a( n = `title`        v = client->_bind( s_detail-title )
         )->a( n = `contentWidth` v = `50rem`
         )->a( n = `resizable`    v = `true` ).
 
-    DATA(content) = dialog->ele( `content`
+    content = dialog->ele( `content`
         )->ele( `VBox`
             )->a( n = `class` v = `sapUiSmallMargin` ).
 

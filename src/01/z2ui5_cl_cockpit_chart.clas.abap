@@ -17,7 +17,7 @@ CLASS z2ui5_cl_cockpit_chart DEFINITION PUBLIC FINAL CREATE PUBLIC.
         " shown after the value, e.g. "3 errors"
         note  TYPE string,
       END OF ty_s_bar.
-    TYPES ty_t_bar TYPE STANDARD TABLE OF ty_s_bar WITH EMPTY KEY.
+    TYPES ty_t_bar TYPE STANDARD TABLE OF ty_s_bar WITH DEFAULT KEY.
 
     TYPES:
       BEGIN OF ty_s_edge,
@@ -25,7 +25,7 @@ CLASS z2ui5_cl_cockpit_chart DEFINITION PUBLIC FINAL CREATE PUBLIC.
         target TYPE string,
         count  TYPE i,
       END OF ty_s_edge.
-    TYPES ty_t_edge TYPE STANDARD TABLE OF ty_s_edge WITH EMPTY KEY.
+    TYPES ty_t_edge TYPE STANDARD TABLE OF ty_s_edge WITH DEFAULT KEY.
 
     CONSTANTS:
       BEGIN OF cs_color,
@@ -180,29 +180,45 @@ CLASS z2ui5_cl_cockpit_chart IMPLEMENTATION.
     DATA lv_max TYPE i.
     DATA lv_row TYPE i.
 
-    LOOP AT it_bar INTO DATA(ls_bar) TO c_max_bars.
+    DATA ls_bar LIKE LINE OF it_bar.
+    DATA lv_rows TYPE i.
+      DATA lv_y TYPE i.
+      DATA lv_w TYPE i.
+      DATA temp13 TYPE string.
+      DATA temp1 TYPE string.
+    LOOP AT it_bar INTO ls_bar TO c_max_bars.
       lv_max = nmax( val1 = lv_max
                      val2 = ls_bar-value ).
     ENDLOOP.
     IF lv_max <= 0.
       RETURN.
     ENDIF.
-    DATA(lv_rows) = nmin( val1 = lines( it_bar )
+    lv_rows = nmin( val1 = lines( it_bar )
                           val2 = c_max_bars ).
     result = svg_open( width  = lc_label_w + lc_bar_w + 160
                        height = lv_rows * lc_row + 8 ).
     LOOP AT it_bar INTO ls_bar TO c_max_bars.
-      DATA(lv_y) = lv_row * lc_row + 4.
-      DATA(lv_w) = nmax( val1 = 2
+      lv_y = lv_row * lc_row + 4.
+      lv_w = nmax( val1 = 2
                          val2 = ls_bar-value * lc_bar_w DIV lv_max ).
+      IF ls_bar-note IS NOT INITIAL.
+        temp13 = |, { esc( ls_bar-note ) }|.
+      ELSE.
+        CLEAR temp13.
+      ENDIF.
+      IF ls_bar-note IS NOT INITIAL.
+        temp1 = | ({ esc( ls_bar-note ) })|.
+      ELSE.
+        CLEAR temp1.
+      ENDIF.
       result = |{ result }<g><title>{ esc( ls_bar-label ) }: { ls_bar-value }| &&
-               |{ COND #( WHEN ls_bar-note IS NOT INITIAL THEN |, { esc( ls_bar-note ) }| ) }</title>| &&
+               |{ temp13 }</title>| &&
                |<text x="{ lc_label_w - 8 }" y="{ lv_y + 13 }" text-anchor="end" fill="currentColor">| &&
                |{ esc( cut( val = ls_bar-label
                             len = 26 ) ) }</text>| &&
                |<rect x="{ lc_label_w }" y="{ lv_y + 2 }" width="{ lv_w }" height="14" rx="3" fill="{ color }"/>| &&
                |<text x="{ lc_label_w + lv_w + 6 }" y="{ lv_y + 13 }" fill="currentColor">{ ls_bar-value }| &&
-               |{ COND #( WHEN ls_bar-note IS NOT INITIAL THEN | ({ esc( ls_bar-note ) })| ) }</text></g>|.
+               |{ temp1 }</text></g>|.
       lv_row = lv_row + 1.
     ENDLOOP.
     result = |{ result }</svg>|.
@@ -216,21 +232,30 @@ CLASS z2ui5_cl_cockpit_chart IMPLEMENTATION.
     CONSTANTS lc_left TYPE i VALUE 40.
     DATA lv_max TYPE i.
 
-    LOOP AT it_bar INTO DATA(ls_bar).
+    DATA ls_bar LIKE LINE OF it_bar.
+    DATA lv_n TYPE i.
+    DATA lv_step TYPE i.
+    DATA lv_bw TYPE i.
+    DATA lv_every TYPE i.
+      DATA lv_i TYPE i.
+      DATA lv_x TYPE i.
+      DATA temp14 TYPE i.
+      DATA lv_bh LIKE temp14.
+    LOOP AT it_bar INTO ls_bar.
       lv_max = nmax( val1 = lv_max
                      val2 = ls_bar-value ).
     ENDLOOP.
-    DATA(lv_n) = lines( it_bar ).
+    lv_n = lines( it_bar ).
     IF lv_n = 0.
       RETURN.
     ENDIF.
-    DATA(lv_step) = ( lc_w - lc_left ) DIV lv_n.
+    lv_step = ( lc_w - lc_left ) DIV lv_n.
     " thin marks - a few days do not make fat bars
-    DATA(lv_bw) = nmin( val1 = 28
+    lv_bw = nmin( val1 = 28
                         val2 = nmax( val1 = 2
                                      val2 = lv_step - 2 ) ).
     " every k-th day labelled, at most about 8 labels
-    DATA(lv_every) = nmax( val1 = 1
+    lv_every = nmax( val1 = 1
                            val2 = ( lv_n + 7 ) DIV 8 ).
     result = |{ svg_open( width  = lc_w
                           height = lc_h + 24 ) }| &&
@@ -239,9 +264,14 @@ CLASS z2ui5_cl_cockpit_chart IMPLEMENTATION.
              |<line x1="{ lc_left }" y1="8" x2="{ lc_w }" y2="8" stroke="{ cs_color-grid }" stroke-width="0.5" | &&
              |stroke-dasharray="2 3"/>|.
     LOOP AT it_bar INTO ls_bar.
-      DATA(lv_i) = sy-tabix - 1.
-      DATA(lv_x) = lc_left + lv_i * lv_step + ( lv_step - lv_bw ) DIV 2.
-      DATA(lv_bh) = COND i( WHEN lv_max > 0 THEN ls_bar-value * ( lc_h - 8 ) DIV lv_max ).
+      lv_i = sy-tabix - 1.
+      lv_x = lc_left + lv_i * lv_step + ( lv_step - lv_bw ) DIV 2.
+      IF lv_max > 0.
+        temp14 = ls_bar-value * ( lc_h - 8 ) DIV lv_max.
+      ELSE.
+        CLEAR temp14.
+      ENDIF.
+      lv_bh = temp14.
       result = |{ result }<g><title>{ esc( ls_bar-label ) }: { ls_bar-value }</title>| &&
                |<rect x="{ lc_left + lv_i * lv_step }" y="0" width="{ lv_step }" height="{ lc_h }" fill="transparent"/>|.
       IF lv_bh > 0.
@@ -260,23 +290,42 @@ CLASS z2ui5_cl_cockpit_chart IMPLEMENTATION.
 
   METHOD levels_of.
 
-    DATA lt_level TYPE SORTED TABLE OF ty_s_node WITH UNIQUE KEY name.
+    TYPES temp1 TYPE SORTED TABLE OF ty_s_node WITH UNIQUE KEY name.
+DATA lt_level TYPE temp1.
     DATA lv_max TYPE i.
 
-    INSERT VALUE #( name  = `(start)`
-                    level = 0 ) INTO TABLE lt_level.
+    DATA temp15 TYPE z2ui5_cl_cockpit_chart=>ty_s_node.
+      DATA lv_changed LIKE abap_false.
+      DATA ls_edge LIKE LINE OF it_edge.
+        DATA ls_src TYPE z2ui5_cl_cockpit_chart=>ty_s_node.
+        FIELD-SYMBOLS <ls_tgt> TYPE z2ui5_cl_cockpit_chart=>ty_s_node.
+          DATA temp16 TYPE z2ui5_cl_cockpit_chart=>ty_s_node.
+    DATA ls_level LIKE LINE OF lt_level.
+      DATA temp17 TYPE z2ui5_cl_cockpit_setup=>ty_t_names.
+      DATA lt_name LIKE temp17.
+      DATA lv_name LIKE LINE OF lt_name.
+        DATA temp19 LIKE sy-subrc.
+          DATA temp20 TYPE z2ui5_cl_cockpit_chart=>ty_s_node.
+          DATA temp2 TYPE z2ui5_cl_cockpit_chart=>ty_s_node-level.
+      DATA temp21 LIKE LINE OF result.
+    CLEAR temp15.
+    temp15-name = `(start)`.
+    temp15-level = 0.
+    INSERT temp15 INTO TABLE lt_level.
     " relax along the edges - a node one step behind its nearest source
     DO lines( it_edge ) + 1 TIMES.
-      DATA(lv_changed) = abap_false.
-      LOOP AT it_edge INTO DATA(ls_edge).
-        READ TABLE lt_level INTO DATA(ls_src) WITH TABLE KEY name = ls_edge-source.
+      lv_changed = abap_false.
+      LOOP AT it_edge INTO ls_edge.
+        READ TABLE lt_level INTO ls_src WITH TABLE KEY name = ls_edge-source.
         IF sy-subrc <> 0 OR ls_edge-target CP `(end*`.
           CONTINUE.
         ENDIF.
-        READ TABLE lt_level ASSIGNING FIELD-SYMBOL(<ls_tgt>) WITH TABLE KEY name = ls_edge-target.
+        READ TABLE lt_level ASSIGNING <ls_tgt> WITH TABLE KEY name = ls_edge-target.
         IF sy-subrc <> 0.
-          INSERT VALUE #( name  = ls_edge-target
-                          level = ls_src-level + 1 ) INTO TABLE lt_level.
+          CLEAR temp16.
+          temp16-name = ls_edge-target.
+          temp16-level = ls_src-level + 1.
+          INSERT temp16 INTO TABLE lt_level.
           lv_changed = abap_true.
         ELSEIF <ls_tgt>-level > ls_src-level + 1.
           <ls_tgt>-level = ls_src-level + 1.
@@ -287,37 +336,66 @@ CLASS z2ui5_cl_cockpit_chart IMPLEMENTATION.
         EXIT.
       ENDIF.
     ENDDO.
-    LOOP AT lt_level INTO DATA(ls_level).
+    LOOP AT lt_level INTO ls_level.
       lv_max = nmax( val1 = lv_max
                      val2 = ls_level-level ).
     ENDLOOP.
     " not reached from the start (a session older than the drafts read) -
     " the first column of apps; the ends of a session after everything
     LOOP AT it_edge INTO ls_edge.
-      DATA(lt_name) = VALUE z2ui5_cl_cockpit_setup=>ty_t_names( ( ls_edge-source ) ( ls_edge-target ) ).
-      LOOP AT lt_name INTO DATA(lv_name).
-        IF NOT line_exists( lt_level[ name = lv_name ] ).
-          INSERT VALUE #( name  = lv_name
-                          level = COND #( WHEN lv_name CP `(end*` THEN lv_max + 1 ELSE 1 ) ) INTO TABLE lt_level.
+      CLEAR temp17.
+      INSERT ls_edge-source INTO TABLE temp17.
+      INSERT ls_edge-target INTO TABLE temp17.
+      lt_name = temp17.
+      LOOP AT lt_name INTO lv_name.
+        READ TABLE lt_level WITH KEY name = lv_name TRANSPORTING NO FIELDS.
+        temp19 = sy-subrc.
+        IF NOT temp19 = 0.
+          CLEAR temp20.
+          temp20-name = lv_name.
+          IF lv_name CP `(end*`.
+            temp2 = lv_max + 1.
+          ELSE.
+            temp2 = 1.
+          ENDIF.
+          temp20-level = temp2.
+          INSERT temp20 INTO TABLE lt_level.
         ENDIF.
       ENDLOOP.
     ENDLOOP.
     LOOP AT lt_level INTO ls_level.
-      APPEND |{ ls_level-name }={ ls_level-level }| TO result.
+      temp21 = |{ ls_level-name }={ ls_level-level }|.
+      APPEND temp21 TO result.
     ENDLOOP.
 
   ENDMETHOD.
 
   METHOD layout.
 
-    DATA lt_rows TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+    TYPES temp2 TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA lt_rows TYPE temp2.
 
-    LOOP AT levels_of( it_edge ) INTO DATA(lv_entry).
-      SPLIT lv_entry AT `=` INTO DATA(lv_name) DATA(lv_level).
+    DATA temp22 TYPE z2ui5_cl_cockpit_setup=>ty_t_names.
+    DATA lv_entry LIKE LINE OF temp22.
+      DATA lv_name TYPE string.
+      DATA lv_level TYPE string.
+      DATA lv_eq TYPE i.
+        DATA lv_pos TYPE i.
+      DATA temp23 TYPE i.
+      DATA lv_col LIKE temp23.
+      DATA lv_row LIKE LINE OF lt_rows.
+      FIELD-SYMBOLS <temp3> LIKE LINE OF lt_rows.
+      DATA temp4 LIKE sy-tabix.
+      FIELD-SYMBOLS <temp24> LIKE LINE OF lt_rows.
+      DATA temp25 LIKE sy-tabix.
+      DATA temp26 TYPE z2ui5_cl_cockpit_chart=>ty_s_node.
+    temp22 = levels_of( it_edge ).
+    LOOP AT temp22 INTO lv_entry.
+      SPLIT lv_entry AT `=` INTO lv_name lv_level.
       " a name with "=" in it - the level is after the last one
-      FIND ALL OCCURRENCES OF `=` IN lv_entry MATCH COUNT DATA(lv_eq).
+      FIND ALL OCCURRENCES OF `=` IN lv_entry MATCH COUNT lv_eq.
       IF lv_eq > 1.
-        DATA(lv_pos) = find( val = lv_entry
+        lv_pos = find( val = lv_entry
                              sub = `=`
                              occ = -1 ).
         lv_name = substring( val = lv_entry
@@ -325,40 +403,68 @@ CLASS z2ui5_cl_cockpit_chart IMPLEMENTATION.
         lv_level = substring( val = lv_entry
                               off = lv_pos + 1 ).
       ENDIF.
-      DATA(lv_col) = CONV i( lv_level ).
+      temp23 = lv_level.
+      lv_col = temp23.
       WHILE lines( lt_rows ) <= lv_col.
         APPEND 0 TO lt_rows.
       ENDWHILE.
-      DATA(lv_row) = lt_rows[ lv_col + 1 ].
-      lt_rows[ lv_col + 1 ] = lv_row + 1.
-      INSERT VALUE #( name  = lv_name
-                      level = lv_col
-                      row   = lv_row
-                      x     = 10 + lv_col * c_col_w
-                      y     = 10 + lv_row * c_row_h ) INTO TABLE result.
+      temp4 = sy-tabix.
+      READ TABLE lt_rows INDEX lv_col + 1 ASSIGNING <temp3>.
+      sy-tabix = temp4.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+      lv_row = <temp3>.
+      temp25 = sy-tabix.
+      READ TABLE lt_rows INDEX lv_col + 1 ASSIGNING <temp24>.
+      sy-tabix = temp25.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+      <temp24> = lv_row + 1.
+      CLEAR temp26.
+      temp26-name = lv_name.
+      temp26-level = lv_col.
+      temp26-row = lv_row.
+      temp26-x = 10 + lv_col * c_col_w.
+      temp26-y = 10 + lv_row * c_row_h.
+      INSERT temp26 INTO TABLE result.
     ENDLOOP.
 
   ENDMETHOD.
 
   METHOD edge_svg.
 
-    DATA(lv_w) = 1 + is_edge-count * 5 DIV nmax( val1 = 1
+    DATA lv_w TYPE i.
+      DATA lv_x1 TYPE z2ui5_cl_cockpit_chart=>ty_s_node-x.
+      DATA lv_y1 TYPE z2ui5_cl_cockpit_chart=>ty_s_node-y.
+      DATA lv_x2 TYPE z2ui5_cl_cockpit_chart=>ty_s_node-x.
+      DATA lv_y2 TYPE z2ui5_cl_cockpit_chart=>ty_s_node-y.
+      DATA lv_c1x TYPE z2ui5_cl_cockpit_chart=>ty_s_node-x.
+      DATA lv_c1y LIKE lv_y1.
+      DATA lv_c2x TYPE z2ui5_cl_cockpit_chart=>ty_s_node-x.
+      DATA lv_c2y LIKE lv_y2.
+      DATA lv_ly TYPE z2ui5_cl_cockpit_chart=>ty_s_node-y.
+      DATA lv_low TYPE i.
+    DATA lv_lx TYPE z2ui5_cl_cockpit_chart=>ty_s_node-x.
+    DATA temp27 TYPE string.
+    lv_w = 1 + is_edge-count * 5 DIV nmax( val1 = 1
                                                  val2 = max ).
     IF lane = 0.
       " to the next column: right side to left side
-      DATA(lv_x1) = is_from-x + c_node_w.
-      DATA(lv_y1) = is_from-y + c_node_h DIV 2.
-      DATA(lv_x2) = is_to-x - 2.
-      DATA(lv_y2) = is_to-y + c_node_h DIV 2.
-      DATA(lv_c1x) = lv_x1 + 40.
-      DATA(lv_c1y) = lv_y1.
-      DATA(lv_c2x) = lv_x2 - 40.
-      DATA(lv_c2y) = lv_y2.
-      DATA(lv_ly) = ( lv_y1 + lv_y2 ) DIV 2 - 6.
+      lv_x1 = is_from-x + c_node_w.
+      lv_y1 = is_from-y + c_node_h DIV 2.
+      lv_x2 = is_to-x - 2.
+      lv_y2 = is_to-y + c_node_h DIV 2.
+      lv_c1x = lv_x1 + 40.
+      lv_c1y = lv_y1.
+      lv_c2x = lv_x2 - 40.
+      lv_c2y = lv_y2.
+      lv_ly = ( lv_y1 + lv_y2 ) DIV 2 - 6.
     ELSE.
       " back, within a column or past one: in a lane of its own below all
       " boxes, from the bottom of one to the bottom of the other
-      DATA(lv_low) = bottom + lane * 18.
+      lv_low = bottom + lane * 18.
       lv_x1 = is_from-x + c_node_w DIV 2 + 12.
       lv_y1 = is_from-y + c_node_h.
       lv_x2 = is_to-x + c_node_w DIV 2 - 12.
@@ -369,11 +475,15 @@ CLASS z2ui5_cl_cockpit_chart IMPLEMENTATION.
       lv_c2y = lv_low.
       lv_ly = ( lv_y1 + 3 * lv_low + 3 * lv_low + lv_y2 ) DIV 8 + 4.
     ENDIF.
-    DATA(lv_lx) = ( lv_x1 + 3 * lv_c1x + 3 * lv_c2x + lv_x2 ) DIV 8.
+    lv_lx = ( lv_x1 + 3 * lv_c1x + 3 * lv_c2x + lv_x2 ) DIV 8.
+    IF is_edge-target CP `*error*`.
+      temp27 = cs_color-critical.
+    ELSE.
+      temp27 = cs_color-series.
+    ENDIF.
     result = |<g><title>{ esc( is_edge-source ) } to { esc( is_edge-target ) }: { is_edge-count }</title>| &&
              |<path d="M{ lv_x1 },{ lv_y1 } C{ lv_c1x },{ lv_c1y } { lv_c2x },{ lv_c2y } { lv_x2 },{ lv_y2 }" | &&
-             |fill="none" stroke="{ COND string( WHEN is_edge-target CP `*error*` THEN cs_color-critical
-                                                 ELSE cs_color-series ) }" stroke-opacity="0.6" | &&
+             |fill="none" stroke="{ temp27 }" stroke-opacity="0.6" | &&
              |stroke-width="{ lv_w }" marker-end="url(#z2ui5ckArrow)"/>| &&
              |<text x="{ lv_lx }" y="{ lv_ly }" text-anchor="middle" fill="currentColor" | &&
              |paint-order="stroke" stroke="var(--sapBackgroundColor, #fff)" stroke-width="3">{ is_edge-count }</text></g>|.
@@ -387,6 +497,30 @@ CLASS z2ui5_cl_cockpit_chart IMPLEMENTATION.
     DATA lv_h TYPE i.
     DATA lv_bottom TYPE i.
     DATA lv_lanes TYPE i.
+    DATA lt_node TYPE z2ui5_cl_cockpit_chart=>ty_t_node.
+    DATA ls_node LIKE LINE OF lt_node.
+    DATA ls_count LIKE LINE OF lt_edge.
+      FIELD-SYMBOLS <temp28> LIKE LINE OF lt_node.
+      DATA temp29 LIKE sy-tabix.
+      FIELD-SYMBOLS <temp5> LIKE LINE OF lt_node.
+      DATA temp6 LIKE sy-tabix.
+    DATA lv_max TYPE z2ui5_cl_cockpit_chart=>ty_s_edge-count.
+    FIELD-SYMBOLS <temp7> LIKE LINE OF lt_edge.
+    DATA temp8 LIKE sy-tabix.
+    DATA lv_lane TYPE i.
+    DATA ls_edge LIKE LINE OF lt_edge.
+      DATA ls_from LIKE LINE OF lt_node.
+      FIELD-SYMBOLS <temp9> LIKE LINE OF lt_node.
+      DATA temp10 LIKE sy-tabix.
+      DATA ls_to LIKE LINE OF lt_node.
+      FIELD-SYMBOLS <temp11> LIKE LINE OF lt_node.
+      DATA temp12 LIKE sy-tabix.
+      DATA lv_this TYPE i.
+      DATA lv_end TYPE abap_bool.
+      DATA temp2 TYPE xsdboolean.
+      DATA temp30 TYPE string.
+      DATA temp13 TYPE string.
+      DATA temp1 TYPE string.
 
     lt_edge = it_edge.
     SORT lt_edge BY count DESCENDING.
@@ -394,15 +528,27 @@ CLASS z2ui5_cl_cockpit_chart IMPLEMENTATION.
     IF lt_edge IS INITIAL.
       RETURN.
     ENDIF.
-    DATA(lt_node) = layout( lt_edge ).
-    LOOP AT lt_node INTO DATA(ls_node).
+    lt_node = layout( lt_edge ).
+    LOOP AT lt_node INTO ls_node.
       lv_w = nmax( val1 = lv_w
                    val2 = ls_node-x + c_node_w + 20 ).
       lv_bottom = nmax( val1 = lv_bottom
                         val2 = ls_node-y + c_node_h + 16 ).
     ENDLOOP.
-    LOOP AT lt_edge INTO DATA(ls_count).
-      IF lt_node[ name = ls_count-target ]-level <> lt_node[ name = ls_count-source ]-level + 1.
+    LOOP AT lt_edge INTO ls_count.
+      temp29 = sy-tabix.
+      READ TABLE lt_node WITH KEY name = ls_count-target ASSIGNING <temp28>.
+      sy-tabix = temp29.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+      temp6 = sy-tabix.
+      READ TABLE lt_node WITH KEY name = ls_count-source ASSIGNING <temp5>.
+      sy-tabix = temp6.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+      IF <temp28>-level <> <temp5>-level + 1.
         lv_lanes = lv_lanes + 1.
       ENDIF.
     ENDLOOP.
@@ -413,12 +559,30 @@ CLASS z2ui5_cl_cockpit_chart IMPLEMENTATION.
              |markerHeight="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" | &&
              |fill="{ cs_color-grid }"/>| &&
              |</marker></defs>|.
-    DATA(lv_max) = lt_edge[ 1 ]-count.
-    DATA(lv_lane) = 0.
-    LOOP AT lt_edge INTO DATA(ls_edge).
-      DATA(ls_from) = lt_node[ name = ls_edge-source ].
-      DATA(ls_to) = lt_node[ name = ls_edge-target ].
-      DATA(lv_this) = 0.
+    temp8 = sy-tabix.
+    READ TABLE lt_edge INDEX 1 ASSIGNING <temp7>.
+    sy-tabix = temp8.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    lv_max = <temp7>-count.
+    lv_lane = 0.
+    LOOP AT lt_edge INTO ls_edge.
+      temp10 = sy-tabix.
+      READ TABLE lt_node WITH KEY name = ls_edge-source ASSIGNING <temp9>.
+      sy-tabix = temp10.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+      ls_from = <temp9>.
+      temp12 = sy-tabix.
+      READ TABLE lt_node WITH KEY name = ls_edge-target ASSIGNING <temp11>.
+      sy-tabix = temp12.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+      ls_to = <temp11>.
+      lv_this = 0.
       IF ls_to-level <> ls_from-level + 1.
         lv_lane = lv_lane + 1.
         lv_this = lv_lane.
@@ -431,12 +595,28 @@ CLASS z2ui5_cl_cockpit_chart IMPLEMENTATION.
                                    bottom  = lv_bottom ).
     ENDLOOP.
     LOOP AT lt_node INTO ls_node.
-      DATA(lv_end) = xsdbool( ls_node-name CP `(*` ).
+      temp2 = boolc( ls_node-name CP `(*` ).
+      lv_end = temp2.
+      IF lv_end = abap_true.
+        temp30 = `transparent`.
+      ELSE.
+        temp30 = `#257de01f`.
+      ENDIF.
+      IF ls_node-name CP `*error*`.
+        temp13 = cs_color-critical.
+      ELSE.
+        temp13 = cs_color-series.
+      ENDIF.
+      IF lv_end = abap_true.
+        temp1 = ` stroke-dasharray="4 3"`.
+      ELSE.
+        CLEAR temp1.
+      ENDIF.
       result = |{ result }<g><title>{ esc( ls_node-name ) }</title>| &&
                |<rect x="{ ls_node-x }" y="{ ls_node-y }" width="{ c_node_w }" height="{ c_node_h }" rx="6" | &&
-               |fill="{ COND string( WHEN lv_end = abap_true THEN `transparent` ELSE `#257de01f` ) }" | &&
-               |stroke="{ COND string( WHEN ls_node-name CP `*error*` THEN cs_color-critical ELSE cs_color-series ) }" | &&
-               |stroke-width="1.5"{ COND string( WHEN lv_end = abap_true THEN ` stroke-dasharray="4 3"` ) }/>| &&
+               |fill="{ temp30 }" | &&
+               |stroke="{ temp13 }" | &&
+               |stroke-width="1.5"{ temp1 }/>| &&
                |<text x="{ ls_node-x + c_node_w DIV 2 }" y="{ ls_node-y + 19 }" text-anchor="middle" | &&
                |fill="currentColor">{ esc( cut( val = ls_node-name
                                                 len = 24 ) ) }</text></g>|.

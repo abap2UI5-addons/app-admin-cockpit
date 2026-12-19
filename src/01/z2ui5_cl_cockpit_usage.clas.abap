@@ -23,7 +23,7 @@ CLASS z2ui5_cl_cockpit_usage DEFINITION PUBLIC FINAL CREATE PUBLIC.
         location   TYPE string,
         last_seen  TYPE string,
       END OF ty_s_user.
-    TYPES ty_t_user TYPE STANDARD TABLE OF ty_s_user WITH EMPTY KEY.
+    TYPES ty_t_user TYPE STANDARD TABLE OF ty_s_user WITH DEFAULT KEY.
 
     TYPES:
       BEGIN OF ty_s_location,
@@ -37,7 +37,7 @@ CLASS z2ui5_cl_cockpit_usage DEFINITION PUBLIC FINAL CREATE PUBLIC.
         avg_ms     TYPE i,
         apps       TYPE i,
       END OF ty_s_location.
-    TYPES ty_t_location TYPE STANDARD TABLE OF ty_s_location WITH EMPTY KEY.
+    TYPES ty_t_location TYPE STANDARD TABLE OF ty_s_location WITH DEFAULT KEY.
 
     TYPES:
       BEGIN OF ty_s_day,
@@ -45,7 +45,7 @@ CLASS z2ui5_cl_cockpit_usage DEFINITION PUBLIC FINAL CREATE PUBLIC.
         roundtrips TYPE i,
         errors     TYPE i,
       END OF ty_s_day.
-    TYPES ty_t_day TYPE STANDARD TABLE OF ty_s_day WITH EMPTY KEY.
+    TYPES ty_t_day TYPE STANDARD TABLE OF ty_s_day WITH DEFAULT KEY.
 
     TYPES:
       BEGIN OF ty_s_users,
@@ -108,7 +108,7 @@ CLASS z2ui5_cl_cockpit_usage DEFINITION PUBLIC FINAL CREATE PUBLIC.
         last_seen TYPE timestampl,
         loc_id    TYPE c LENGTH 30,
       END OF ty_s_row.
-    TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
+    TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
 
     CLASS-METHODS users_of
       IMPORTING
@@ -123,6 +123,7 @@ ENDCLASS.
 CLASS z2ui5_cl_cockpit_usage IMPLEMENTATION.
 
   METHOD rate.
+    DATA lv_tenth TYPE i.
 
     CLEAR: text, state.
     state = `None`.
@@ -130,7 +131,7 @@ CLASS z2ui5_cl_cockpit_usage IMPLEMENTATION.
       text = `-`.
       RETURN.
     ENDIF.
-    DATA(lv_tenth) = errors * 1000 DIV total.
+    lv_tenth = errors * 1000 DIV total.
     text = |{ lv_tenth DIV 10 }.{ lv_tenth MOD 10 } %|.
     IF lv_tenth >= 50.
       state = `Error`.
@@ -147,24 +148,27 @@ CLASS z2ui5_cl_cockpit_usage IMPLEMENTATION.
     DATA lv_from TYPE c LENGTH 8.
     DATA lv_loc TYPE c LENGTH 30.
 
-    DATA(ls_set) = z2ui5_cl_cockpit_setup=>get( ).
-    result-check_names = xsdbool( ls_set-user_tracking = z2ui5_cl_cockpit_setup=>cs_users-name ).
-    result-check_none = xsdbool( ls_set-user_tracking = z2ui5_cl_cockpit_setup=>cs_users-none ).
+    DATA ls_set TYPE z2ui5_cl_cockpit_setup=>ty_s_settings.
+    DATA temp1 TYPE xsdboolean.
+    DATA temp2 TYPE xsdboolean.
+    DATA temp3 TYPE xsdboolean.
+    ls_set = z2ui5_cl_cockpit_setup=>get( ).
+    temp1 = boolc( ls_set-user_tracking = z2ui5_cl_cockpit_setup=>cs_users-name ).
+    result-check_names = temp1.
+    temp2 = boolc( ls_set-user_tracking = z2ui5_cl_cockpit_setup=>cs_users-none ).
+    result-check_none = temp2.
     lv_from = z2ui5_cl_cockpit_setup=>day_minus( days ).
     lv_loc = to_upper( location ).
     IF lv_loc IS INITIAL.
-      SELECT utc_day, app, user_key, cnt, cnt_err, ms_sum, last_seen, loc_id FROM z2ui5_t_27
-        WHERE utc_day >= @lv_from
-        INTO CORRESPONDING FIELDS OF TABLE @lt_row
-        UP TO @c_max_rows ROWS.
+      SELECT utc_day app user_key cnt cnt_err ms_sum last_seen loc_id FROM z2ui5_t_27 UP TO c_max_rows ROWS INTO CORRESPONDING FIELDS OF TABLE lt_row
+        WHERE utc_day >= lv_from.
     ELSE.
-      SELECT utc_day, app, user_key, cnt, cnt_err, ms_sum, last_seen, loc_id FROM z2ui5_t_27
-        WHERE utc_day >= @lv_from
-          AND loc_id  =  @lv_loc
-        INTO CORRESPONDING FIELDS OF TABLE @lt_row
-        UP TO @c_max_rows ROWS.
+      SELECT utc_day app user_key cnt cnt_err ms_sum last_seen loc_id FROM z2ui5_t_27 UP TO c_max_rows ROWS INTO CORRESPONDING FIELDS OF TABLE lt_row
+        WHERE utc_day >= lv_from
+          AND loc_id  =  lv_loc.
     ENDIF.
-    result-check_capped = xsdbool( lines( lt_row ) >= c_max_rows ).
+    temp3 = boolc( lines( lt_row ) >= c_max_rows ).
+    result-check_capped = temp3.
     result-t_user = users_of( it_row      = lt_row
                               check_names = result-check_names ).
 
@@ -178,12 +182,30 @@ CLASS z2ui5_cl_cockpit_usage IMPLEMENTATION.
         app      TYPE string,
         cnt      TYPE i,
       END OF ty_s_app.
-    DATA lt_app TYPE SORTED TABLE OF ty_s_app WITH UNIQUE KEY user_key app.
-    DATA lt_sum TYPE SORTED TABLE OF ty_s_row WITH UNIQUE KEY user_key.
-    DATA lt_days TYPE SORTED TABLE OF ty_s_row WITH UNIQUE KEY user_key utc_day.
+    TYPES temp1 TYPE SORTED TABLE OF ty_s_app WITH UNIQUE KEY user_key app.
+DATA lt_app TYPE temp1.
+    TYPES temp2 TYPE SORTED TABLE OF ty_s_row WITH UNIQUE KEY user_key.
+DATA lt_sum TYPE temp2.
+    TYPES temp11 TYPE SORTED TABLE OF ty_s_row WITH UNIQUE KEY user_key utc_day.
+DATA lt_days TYPE temp11.
 
-    LOOP AT it_row INTO DATA(ls_row) WHERE user_key IS NOT INITIAL.
-      READ TABLE lt_sum ASSIGNING FIELD-SYMBOL(<ls_sum>) WITH TABLE KEY user_key = ls_row-user_key.
+    DATA ls_row LIKE LINE OF it_row.
+      FIELD-SYMBOLS <ls_sum> TYPE z2ui5_cl_cockpit_usage=>ty_s_row.
+        DATA temp3 TYPE z2ui5_cl_cockpit_usage=>ty_s_row-loc_id.
+      DATA temp4 TYPE z2ui5_cl_cockpit_usage=>ty_s_row.
+      DATA temp5 TYPE string.
+      DATA temp8 TYPE string.
+      FIELD-SYMBOLS <ls_app> TYPE ty_s_app.
+        DATA temp6 TYPE ty_s_app.
+    DATA ls_sum LIKE LINE OF lt_sum.
+      DATA temp7 TYPE ty_s_user.
+      DATA temp9 TYPE z2ui5_cl_cockpit_usage=>ty_s_user-user.
+      DATA temp10 TYPE z2ui5_cl_cockpit_usage=>ty_s_user-avg_ms.
+      DATA ls_user LIKE temp7.
+      DATA lv_top TYPE i.
+      DATA ls_app LIKE LINE OF lt_app.
+    LOOP AT it_row INTO ls_row WHERE user_key IS NOT INITIAL.
+      READ TABLE lt_sum ASSIGNING <ls_sum> WITH TABLE KEY user_key = ls_row-user_key.
       IF sy-subrc <> 0.
         INSERT ls_row INTO TABLE lt_sum ASSIGNING <ls_sum>.
         CLEAR: <ls_sum>-cnt, <ls_sum>-cnt_err, <ls_sum>-ms_sum.
@@ -193,31 +215,55 @@ CLASS z2ui5_cl_cockpit_usage IMPLEMENTATION.
       <ls_sum>-ms_sum = <ls_sum>-ms_sum + ls_row-ms_sum.
       IF ls_row-last_seen > <ls_sum>-last_seen.
         <ls_sum>-last_seen = ls_row-last_seen.
-        <ls_sum>-loc_id = COND #( WHEN ls_row-loc_id IS NOT INITIAL THEN ls_row-loc_id ELSE <ls_sum>-loc_id ).
+        IF ls_row-loc_id IS NOT INITIAL.
+          temp3 = ls_row-loc_id.
+        ELSE.
+          temp3 = <ls_sum>-loc_id.
+        ENDIF.
+        <ls_sum>-loc_id = temp3.
       ENDIF.
-      INSERT VALUE #( user_key = ls_row-user_key utc_day = ls_row-utc_day ) INTO TABLE lt_days.
-      READ TABLE lt_app ASSIGNING FIELD-SYMBOL(<ls_app>) WITH TABLE KEY user_key = CONV string( ls_row-user_key )
-                                                                         app      = CONV string( ls_row-app ).
+      CLEAR temp4.
+      temp4-user_key = ls_row-user_key.
+      temp4-utc_day = ls_row-utc_day.
+      INSERT temp4 INTO TABLE lt_days.
+      temp5 = ls_row-user_key.
+      temp8 = ls_row-app.
+      READ TABLE lt_app ASSIGNING <ls_app> WITH TABLE KEY user_key = temp5
+                                                                         app      = temp8.
       IF sy-subrc <> 0.
-        INSERT VALUE #( user_key = ls_row-user_key app = ls_row-app ) INTO TABLE lt_app ASSIGNING <ls_app>.
+        CLEAR temp6.
+        temp6-user_key = ls_row-user_key.
+        temp6-app = ls_row-app.
+        INSERT temp6 INTO TABLE lt_app ASSIGNING <ls_app>.
       ENDIF.
       <ls_app>-cnt = <ls_app>-cnt + ls_row-cnt.
     ENDLOOP.
 
-    LOOP AT lt_sum INTO DATA(ls_sum).
-      DATA(ls_user) = VALUE ty_s_user( user       = COND #( WHEN check_names = abap_true THEN condense( ls_sum-user_key )
-                                                            ELSE z2ui5_cl_cockpit_setup=>pseudonym_text( ls_sum-user_key ) )
-                                       roundtrips = ls_sum-cnt
-                                       errors     = ls_sum-cnt_err
-                                       avg_ms     = COND #( WHEN ls_sum-cnt > 0 THEN ls_sum-ms_sum / ls_sum-cnt )
-                                       location   = z2ui5_cl_cockpit_track=>location_text( condense( ls_sum-loc_id ) )
-                                       last_seen  = z2ui5_cl_cockpit_setup=>ts_text( ls_sum-last_seen ) ).
+    LOOP AT lt_sum INTO ls_sum.
+      CLEAR temp7.
+      IF check_names = abap_true.
+        temp9 = condense( ls_sum-user_key ).
+      ELSE.
+        temp9 = z2ui5_cl_cockpit_setup=>pseudonym_text( ls_sum-user_key ).
+      ENDIF.
+      temp7-user = temp9.
+      temp7-roundtrips = ls_sum-cnt.
+      temp7-errors = ls_sum-cnt_err.
+      IF ls_sum-cnt > 0.
+        temp10 = ls_sum-ms_sum / ls_sum-cnt.
+      ELSE.
+        CLEAR temp10.
+      ENDIF.
+      temp7-avg_ms = temp10.
+      temp7-location = z2ui5_cl_cockpit_track=>location_text( condense( ls_sum-loc_id ) ).
+      temp7-last_seen = z2ui5_cl_cockpit_setup=>ts_text( ls_sum-last_seen ).
+      ls_user = temp7.
       rate( EXPORTING errors = ls_sum-cnt_err
                       total  = ls_sum-cnt
             IMPORTING text   = ls_user-err_pct
                       state  = ls_user-state ).
-      DATA(lv_top) = 0.
-      LOOP AT lt_app INTO DATA(ls_app) WHERE user_key = ls_sum-user_key.
+      lv_top = 0.
+      LOOP AT lt_app INTO ls_app WHERE user_key = ls_sum-user_key.
         ls_user-apps = ls_user-apps + 1.
         IF ls_app-cnt > lv_top.
           lv_top = ls_app-cnt.
@@ -245,23 +291,30 @@ CLASS z2ui5_cl_cockpit_usage IMPLEMENTATION.
         cnt_slow TYPE i,
         ms_sum   TYPE p LENGTH 8 DECIMALS 0,
       END OF ty_s_sum.
-    DATA lt_sum TYPE STANDARD TABLE OF ty_s_sum WITH EMPTY KEY.
+    TYPES temp12 TYPE STANDARD TABLE OF ty_s_sum WITH DEFAULT KEY.
+DATA lt_sum TYPE temp12.
     " named like no column - the 7.02 downport drops the @
     DATA lv_from TYPE c LENGTH 8.
+    DATA ls_sum LIKE LINE OF lt_sum.
+      DATA lv_loc TYPE string.
+      FIELD-SYMBOLS <ls_loc> TYPE z2ui5_cl_cockpit_usage=>ty_s_location.
+        DATA temp8 TYPE z2ui5_cl_cockpit_usage=>ty_s_location.
+      DATA temp9 TYPE z2ui5_cl_cockpit_usage=>ty_s_location-avg_ms.
 
     lv_from = z2ui5_cl_cockpit_setup=>day_minus( days ).
-    SELECT loc_id, app, SUM( cnt ) AS cnt, SUM( cnt_err ) AS cnt_err, SUM( cnt_slow ) AS cnt_slow,
+    SELECT loc_id app SUM( cnt ) AS cnt SUM( cnt_err ) AS cnt_err SUM( cnt_slow ) AS cnt_slow
            SUM( ms_sum ) AS ms_sum
-      FROM z2ui5_t_38
-      WHERE utc_day >= @lv_from
-      GROUP BY loc_id, app
-      INTO CORRESPONDING FIELDS OF TABLE @lt_sum.
+      FROM z2ui5_t_38 INTO CORRESPONDING FIELDS OF TABLE lt_sum
+      WHERE utc_day >= lv_from
+      GROUP BY loc_id app.
     SORT lt_sum BY loc_id.
-    LOOP AT lt_sum INTO DATA(ls_sum).
-      DATA(lv_loc) = condense( ls_sum-loc_id ).
-      READ TABLE result ASSIGNING FIELD-SYMBOL(<ls_loc>) WITH KEY location = lv_loc.
+    LOOP AT lt_sum INTO ls_sum.
+      lv_loc = condense( ls_sum-loc_id ).
+      READ TABLE result ASSIGNING <ls_loc> WITH KEY location = lv_loc.
       IF sy-subrc <> 0.
-        APPEND VALUE #( location = lv_loc ) TO result ASSIGNING <ls_loc>.
+        CLEAR temp8.
+        temp8-location = lv_loc.
+        APPEND temp8 TO result ASSIGNING <ls_loc>.
         <ls_loc>-text = z2ui5_cl_cockpit_track=>location_text( <ls_loc>-location ).
       ENDIF.
       <ls_loc>-roundtrips = <ls_loc>-roundtrips + ls_sum-cnt.
@@ -273,7 +326,12 @@ CLASS z2ui5_cl_cockpit_usage IMPLEMENTATION.
       <ls_loc>-apps = <ls_loc>-apps + 1.
     ENDLOOP.
     LOOP AT result ASSIGNING <ls_loc>.
-      <ls_loc>-avg_ms = COND #( WHEN <ls_loc>-roundtrips > 0 THEN <ls_loc>-avg_ms / <ls_loc>-roundtrips ).
+      IF <ls_loc>-roundtrips > 0.
+        temp9 = <ls_loc>-avg_ms / <ls_loc>-roundtrips.
+      ELSE.
+        CLEAR temp9.
+      ENDIF.
+      <ls_loc>-avg_ms = temp9.
       rate( EXPORTING errors = <ls_loc>-errors
                       total  = <ls_loc>-roundtrips
             IMPORTING text   = <ls_loc>-err_pct
@@ -291,34 +349,39 @@ CLASS z2ui5_cl_cockpit_usage IMPLEMENTATION.
         cnt     TYPE i,
         cnt_err TYPE i,
       END OF ty_s_sum.
-    DATA lt_sum TYPE SORTED TABLE OF ty_s_sum WITH UNIQUE KEY utc_day.
+    TYPES temp13 TYPE SORTED TABLE OF ty_s_sum WITH UNIQUE KEY utc_day.
+DATA lt_sum TYPE temp13.
     " named like no column - the 7.02 downport drops the @
     DATA lv_from TYPE c LENGTH 8.
     DATA lv_loc TYPE c LENGTH 30.
     DATA ls_sum TYPE ty_s_sum.
+      DATA temp10 TYPE ty_s_sum-utc_day.
+      DATA lv_day LIKE temp10.
+      DATA temp11 TYPE z2ui5_cl_cockpit_usage=>ty_s_day.
 
     lv_from = z2ui5_cl_cockpit_setup=>day_minus( days ).
     lv_loc = to_upper( location ).
     IF lv_loc IS INITIAL.
-      SELECT utc_day, SUM( cnt ) AS cnt, SUM( cnt_err ) AS cnt_err FROM z2ui5_t_22
-        WHERE utc_day >= @lv_from
-        GROUP BY utc_day
-        INTO CORRESPONDING FIELDS OF TABLE @lt_sum.
+      SELECT utc_day SUM( cnt ) AS cnt SUM( cnt_err ) AS cnt_err FROM z2ui5_t_22 INTO CORRESPONDING FIELDS OF TABLE lt_sum
+        WHERE utc_day >= lv_from
+        GROUP BY utc_day.
     ELSE.
-      SELECT utc_day, SUM( cnt ) AS cnt, SUM( cnt_err ) AS cnt_err FROM z2ui5_t_38
-        WHERE utc_day >= @lv_from
-          AND loc_id  =  @lv_loc
-        GROUP BY utc_day
-        INTO CORRESPONDING FIELDS OF TABLE @lt_sum.
+      SELECT utc_day SUM( cnt ) AS cnt SUM( cnt_err ) AS cnt_err FROM z2ui5_t_38 INTO CORRESPONDING FIELDS OF TABLE lt_sum
+        WHERE utc_day >= lv_from
+          AND loc_id  =  lv_loc
+        GROUP BY utc_day.
     ENDIF.
     " every day of the period, the quiet ones as 0
     DO days + 1 TIMES.
-      DATA(lv_day) = CONV ty_s_sum-utc_day( z2ui5_cl_cockpit_setup=>day_minus( days + 1 - sy-index ) ).
+      temp10 = z2ui5_cl_cockpit_setup=>day_minus( days + 1 - sy-index ).
+      lv_day = temp10.
       CLEAR ls_sum.
       READ TABLE lt_sum INTO ls_sum WITH TABLE KEY utc_day = lv_day ##SUBRC_OK.
-      APPEND VALUE #( day        = z2ui5_cl_cockpit_setup=>day_text( lv_day )
-                      roundtrips = ls_sum-cnt
-                      errors     = ls_sum-cnt_err ) TO result.
+      CLEAR temp11.
+      temp11-day = z2ui5_cl_cockpit_setup=>day_text( lv_day ).
+      temp11-roundtrips = ls_sum-cnt.
+      temp11-errors = ls_sum-cnt_err.
+      APPEND temp11 TO result.
     ENDDO.
 
   ENDMETHOD.

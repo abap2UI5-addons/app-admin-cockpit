@@ -32,17 +32,19 @@ CLASS ltcl_track IMPLEMENTATION.
 
   METHOD link.
 
-    result = VALUE #( id                = id
-                      id_prev           = id_prev
-                      id_prev_app       = prev_app
-                      id_prev_app_stack = stack
-                      uname             = uname ).
+    CLEAR result.
+    result-id = id.
+    result-id_prev = id_prev.
+    result-id_prev_app = prev_app.
+    result-id_prev_app_stack = stack.
+    result-uname = uname.
 
   ENDMETHOD.
 
   METHOD value_found.
 
-    DATA(lv_xml) = `<asx:abap><asx:values><OBJ><MV_LGNUM> w01 </MV_LGNUM><MV_OTHER>x</MV_OTHER></OBJ></asx:values></asx:abap>`.
+    DATA lv_xml TYPE string.
+    lv_xml = `<asx:abap><asx:values><OBJ><MV_LGNUM> w01 </MV_LGNUM><MV_OTHER>x</MV_OTHER></OBJ></asx:values></asx:abap>`.
     cl_abap_unit_assert=>assert_equals( exp = `W01`
                                         act = z2ui5_cl_cockpit_track=>value_of( xml  = lv_xml
                                                                                 attr = `mv_lgnum` ) ).
@@ -51,7 +53,8 @@ CLASS ltcl_track IMPLEMENTATION.
 
   METHOD value_unescaped.
 
-    DATA(lv_xml) = `<MV_SITE>A&amp;B&lt;1&gt;</MV_SITE>`.
+    DATA lv_xml TYPE string.
+    lv_xml = `<MV_SITE>A&amp;B&lt;1&gt;</MV_SITE>`.
     cl_abap_unit_assert=>assert_equals( exp = `A&B<1>`
                                         act = z2ui5_cl_cockpit_track=>value_of( xml  = lv_xml
                                                                                 attr = `MV_SITE` ) ).
@@ -69,7 +72,8 @@ CLASS ltcl_track IMPLEMENTATION.
 
   METHOD clean_app_switch.
 
-    DATA(lv_mode) = z2ui5_cl_cockpit_setup=>cs_clean-app_switch.
+    DATA lv_mode LIKE z2ui5_cl_cockpit_setup=>cs_clean-app_switch.
+    lv_mode = z2ui5_cl_cockpit_setup=>cs_clean-app_switch.
     cl_abap_unit_assert=>assert_true( z2ui5_cl_cockpit_track=>check_clean( mode       = lv_mode
                                                                            app        = `ZZ_APP_B`
                                                                            app_prev   = `ZZ_APP_A`
@@ -87,8 +91,13 @@ CLASS ltcl_track IMPLEMENTATION.
 
   METHOD clean_apps.
 
-    DATA(lv_mode) = z2ui5_cl_cockpit_setup=>cs_clean-apps.
-    DATA(lt_apps) = VALUE z2ui5_cl_cockpit_setup=>ty_t_names( ( `ZZ_MENU` ) ).
+    DATA lv_mode LIKE z2ui5_cl_cockpit_setup=>cs_clean-apps.
+    DATA temp1 TYPE z2ui5_cl_cockpit_setup=>ty_t_names.
+    DATA lt_apps LIKE temp1.
+    lv_mode = z2ui5_cl_cockpit_setup=>cs_clean-apps.
+    CLEAR temp1.
+    INSERT `ZZ_MENU` INTO TABLE temp1.
+    lt_apps = temp1.
     cl_abap_unit_assert=>assert_true( z2ui5_cl_cockpit_track=>check_clean( mode       = lv_mode
                                                                            it_apps    = lt_apps
                                                                            app        = `zz_menu`
@@ -123,15 +132,24 @@ CLASS ltcl_track IMPLEMENTATION.
   METHOD plan_deletes_chain.
 
     " D4 continues D3, behind it D2 and D1
-    DATA(lt_link) = VALUE z2ui5_cl_cockpit_track=>ty_t_link( ( link( id = `D4` id_prev = `D3` ) )
-                                                             ( link( id = `D3` id_prev = `D2` ) )
-                                                             ( link( id = `D2` id_prev = `D1` ) )
-                                                             ( link( `D1` ) ) ).
-    DATA(lt_id) = z2ui5_cl_cockpit_track=>prune_plan( it_link       = lt_link
+    DATA temp3 TYPE z2ui5_cl_cockpit_track=>ty_t_link.
+    DATA lt_link LIKE temp3.
+    DATA lt_id TYPE z2ui5_cl_cockpit_track=>ty_t_id.
+    DATA temp5 TYPE z2ui5_cl_cockpit_track=>ty_t_id.
+    CLEAR temp3.
+    INSERT link( id = `D4` id_prev = `D3` ) INTO TABLE temp3.
+    INSERT link( id = `D3` id_prev = `D2` ) INTO TABLE temp3.
+    INSERT link( id = `D2` id_prev = `D1` ) INTO TABLE temp3.
+    INSERT link( `D1` ) INTO TABLE temp3.
+    lt_link = temp3.
+    lt_id = z2ui5_cl_cockpit_track=>prune_plan( it_link       = lt_link
                                                       draft_id      = `D4`
                                                       draft_id_prev = `D3`
                                                       uname         = `alice` ).
-    cl_abap_unit_assert=>assert_equals( exp = VALUE z2ui5_cl_cockpit_track=>ty_t_id( ( `D2` ) ( `D1` ) )
+    CLEAR temp5.
+    INSERT `D2` INTO TABLE temp5.
+    INSERT `D1` INTO TABLE temp5.
+    cl_abap_unit_assert=>assert_equals( exp = temp5
                                         act = lt_id ).
 
   ENDMETHOD.
@@ -139,16 +157,24 @@ CLASS ltcl_track IMPLEMENTATION.
   METHOD plan_keeps_stack.
 
     " D4 was called from D2 (app stack), which came from D1 - both stay
-    DATA(lt_link) = VALUE z2ui5_cl_cockpit_track=>ty_t_link( ( link( id = `D4` id_prev = `D3` stack = `D2` ) )
-                                                             ( link( id = `D3` id_prev = `D2` stack = `D2` ) )
-                                                             ( link( id = `D2` id_prev = `D1` prev_app = `D1` ) )
-                                                             ( link( id = `D1` id_prev = `D0` ) )
-                                                             ( link( `D0` ) ) ).
-    DATA(lt_id) = z2ui5_cl_cockpit_track=>prune_plan( it_link       = lt_link
+    DATA temp7 TYPE z2ui5_cl_cockpit_track=>ty_t_link.
+    DATA lt_link LIKE temp7.
+    DATA lt_id TYPE z2ui5_cl_cockpit_track=>ty_t_id.
+    DATA temp9 TYPE z2ui5_cl_cockpit_track=>ty_t_id.
+    CLEAR temp7.
+    INSERT link( id = `D4` id_prev = `D3` stack = `D2` ) INTO TABLE temp7.
+    INSERT link( id = `D3` id_prev = `D2` stack = `D2` ) INTO TABLE temp7.
+    INSERT link( id = `D2` id_prev = `D1` prev_app = `D1` ) INTO TABLE temp7.
+    INSERT link( id = `D1` id_prev = `D0` ) INTO TABLE temp7.
+    INSERT link( `D0` ) INTO TABLE temp7.
+    lt_link = temp7.
+    lt_id = z2ui5_cl_cockpit_track=>prune_plan( it_link       = lt_link
                                                       draft_id      = `D4`
                                                       draft_id_prev = `D3`
                                                       uname         = `ALICE` ).
-    cl_abap_unit_assert=>assert_equals( exp = VALUE z2ui5_cl_cockpit_track=>ty_t_id( ( `D0` ) )
+    CLEAR temp9.
+    INSERT `D0` INTO TABLE temp9.
+    cl_abap_unit_assert=>assert_equals( exp = temp9
                                         act = lt_id ).
 
   ENDMETHOD.
@@ -156,15 +182,23 @@ CLASS ltcl_track IMPLEMENTATION.
   METHOD plan_other_user.
 
     " the walk ends at a draft of somebody else
-    DATA(lt_link) = VALUE z2ui5_cl_cockpit_track=>ty_t_link( ( link( id = `D3` id_prev = `D2` ) )
-                                                             ( link( id = `D2` id_prev = `D1` ) )
-                                                             ( link( id = `D1` id_prev = `D0` uname = `BOB` ) )
-                                                             ( link( `D0` ) ) ).
-    DATA(lt_id) = z2ui5_cl_cockpit_track=>prune_plan( it_link       = lt_link
+    DATA temp11 TYPE z2ui5_cl_cockpit_track=>ty_t_link.
+    DATA lt_link LIKE temp11.
+    DATA lt_id TYPE z2ui5_cl_cockpit_track=>ty_t_id.
+    DATA temp13 TYPE z2ui5_cl_cockpit_track=>ty_t_id.
+    CLEAR temp11.
+    INSERT link( id = `D3` id_prev = `D2` ) INTO TABLE temp11.
+    INSERT link( id = `D2` id_prev = `D1` ) INTO TABLE temp11.
+    INSERT link( id = `D1` id_prev = `D0` uname = `BOB` ) INTO TABLE temp11.
+    INSERT link( `D0` ) INTO TABLE temp11.
+    lt_link = temp11.
+    lt_id = z2ui5_cl_cockpit_track=>prune_plan( it_link       = lt_link
                                                       draft_id      = `D4`
                                                       draft_id_prev = `D3`
                                                       uname         = `ALICE` ).
-    cl_abap_unit_assert=>assert_equals( exp = VALUE z2ui5_cl_cockpit_track=>ty_t_id( ( `D2` ) )
+    CLEAR temp13.
+    INSERT `D2` INTO TABLE temp13.
+    cl_abap_unit_assert=>assert_equals( exp = temp13
                                         act = lt_id ).
 
   ENDMETHOD.
