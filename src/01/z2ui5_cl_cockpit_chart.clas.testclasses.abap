@@ -6,6 +6,7 @@ CLASS ltcl_chart DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SHORT
     METHODS escaped FOR TESTING.
     METHODS bars_scaled FOR TESTING.
     METHODS bars_empty FOR TESTING.
+    METHODS bars_label_cut FOR TESTING.
     METHODS columns_drawn FOR TESTING.
     METHODS levels FOR TESTING.
     METHODS graph_drawn FOR TESTING.
@@ -36,6 +37,15 @@ CLASS ltcl_chart IMPLEMENTATION.
   METHOD bars_empty.
 
     cl_abap_unit_assert=>assert_initial( z2ui5_cl_cockpit_chart=>bars( VALUE #( ( label = `W01` value = 0 ) ) ) ).
+
+  ENDMETHOD.
+
+  METHOD bars_label_cut.
+
+    " the label column takes 26 characters - a longer label ends in "..."
+    DATA(lv_svg) = z2ui5_cl_cockpit_chart=>bars( VALUE #( ( label = `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123` value = 1 ) ) ).
+    cl_abap_unit_assert=>assert_char_cp( exp = `*>ABCDEFGHIJKLMNOPQRSTUVW...</text>*`
+                                         act = lv_svg ).
 
   ENDMETHOD.
 
