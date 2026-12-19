@@ -656,10 +656,10 @@ CLASS /z2ui5/cl_cockpit_stats IMPLEMENTATION.
         utc_day TYPE c LENGTH 8,
         cnt TYPE i,
       END OF ty_s_users.
-    TYPES temp1 TYPE STANDARD TABLE OF ty_s_users WITH DEFAULT KEY.
-DATA lt_users TYPE temp1.
-    TYPES temp2 TYPE SORTED TABLE OF ty_s_sum WITH UNIQUE KEY utc_day.
-DATA lt_sum TYPE temp2.
+    TYPES temp2 TYPE STANDARD TABLE OF ty_s_users WITH DEFAULT KEY.
+DATA lt_users TYPE temp2.
+    TYPES temp3 TYPE SORTED TABLE OF ty_s_sum WITH UNIQUE KEY utc_day.
+DATA lt_sum TYPE temp3.
     DATA ls_acc TYPE ty_s_sum.
 
     DATA lv_from TYPE string.
@@ -747,8 +747,8 @@ DATA lt_sum TYPE temp2.
         app TYPE c LENGTH 30,
         cnt TYPE i,
       END OF ty_s_users.
-    TYPES temp3 TYPE STANDARD TABLE OF ty_s_users WITH DEFAULT KEY.
-DATA lt_users TYPE temp3.
+    TYPES temp4 TYPE STANDARD TABLE OF ty_s_users WITH DEFAULT KEY.
+DATA lt_users TYPE temp4.
     DATA lt_sum TYPE ty_t_sum_app.
 
     DATA lv_from TYPE string.
@@ -811,8 +811,8 @@ DATA lt_users TYPE temp3.
 
   METHOD get_app_events.
 
-    TYPES temp4 TYPE SORTED TABLE OF ty_s_sum WITH UNIQUE KEY event.
-DATA lt_sum TYPE temp4.
+    TYPES temp5 TYPE SORTED TABLE OF ty_s_sum WITH UNIQUE KEY event.
+DATA lt_sum TYPE temp5.
     DATA ls_acc TYPE ty_s_sum.
 
     DATA lv_from TYPE string.
@@ -1009,8 +1009,8 @@ DATA lt_sum TYPE temp4.
         ms_total      TYPE i,
         check_start   TYPE abap_bool,
       END OF ty_s_log.
-    TYPES temp5 TYPE STANDARD TABLE OF ty_s_log WITH DEFAULT KEY.
-DATA lt_log TYPE temp5.
+    TYPES temp6 TYPE STANDARD TABLE OF ty_s_log WITH DEFAULT KEY.
+DATA lt_log TYPE temp6.
 
     DATA lv_from TYPE string.
     DATA lv_app LIKE is_error-app.
@@ -1126,8 +1126,8 @@ day = lv_today ) = lv_user_key.
 
   METHOD get_slowest.
 
-    TYPES temp6 TYPE STANDARD TABLE OF /z2ui5/t_25 WITH DEFAULT KEY.
-DATA lt_log TYPE temp6.
+    TYPES temp7 TYPE STANDARD TABLE OF /z2ui5/t_25 WITH DEFAULT KEY.
+DATA lt_log TYPE temp7.
 
     DATA lv_from TYPE string.
     DATA ls_log LIKE LINE OF lt_log.
@@ -1399,16 +1399,16 @@ DATA lt_log TYPE temp6.
         users     TYPE i,
         last_seen TYPE timestampl,
       END OF ty_s_act.
-    TYPES temp7 TYPE STANDARD TABLE OF ty_s_act WITH DEFAULT KEY.
-DATA lt_act TYPE temp7.
+    TYPES temp8 TYPE STANDARD TABLE OF ty_s_act WITH DEFAULT KEY.
+DATA lt_act TYPE temp8.
     DATA ls_draft TYPE /z2ui5/cl_cockpit_draft=>ty_s_info.
     DATA lv_since TYPE timestampl.
     DATA lv_none TYPE abap_bool.
-    DATA temp1 TYPE xsdboolean.
+    DATA temp3 TYPE xsdboolean.
     DATA ls_act LIKE LINE OF lt_act.
       DATA temp101 TYPE /z2ui5/cl_cockpit_stats=>ty_s_live_app.
       DATA temp13 TYPE /z2ui5/cl_cockpit_stats=>ty_s_live_app-users.
-    DATA temp2 TYPE xsdboolean.
+    DATA temp4 TYPE xsdboolean.
 
     result-minutes = minutes.
     ls_draft = /z2ui5/cl_cockpit_draft=>get_active( minutes ).
@@ -1420,8 +1420,8 @@ DATA lt_act TYPE temp7.
       WHERE last_seen >= lv_since
       GROUP BY app.
 
-    temp1 = boolc( /z2ui5/cl_cockpit_setup=>get( )-user_tracking = /z2ui5/cl_cockpit_setup=>cs_users-none ).
-    lv_none = temp1.
+    temp3 = boolc( /z2ui5/cl_cockpit_setup=>get( )-user_tracking = /z2ui5/cl_cockpit_setup=>cs_users-none ).
+    lv_none = temp3.
     LOOP AT lt_act INTO ls_act.
       CLEAR temp101.
       temp101-app = ls_act-app.
@@ -1439,9 +1439,9 @@ DATA lt_act TYPE temp7.
 
     " the lock-manager addon is a hint only, never a dependency
     " Z2UI5_CL_APP_SM12: its name before lock-manager renamed it
-    temp2 = boolc( /z2ui5/cl_cockpit_inst=>check_class_exists( /z2ui5/cl_cockpit_inst=>obj_name( `CL_LOCK_APP_SM12` ) ) = abap_true
+    temp4 = boolc( /z2ui5/cl_cockpit_inst=>check_class_exists( /z2ui5/cl_cockpit_inst=>obj_name( `CL_LOCK_APP_SM12` ) ) = abap_true
 OR /z2ui5/cl_cockpit_inst=>check_class_exists( /z2ui5/cl_cockpit_inst=>obj_name( `CL_APP_SM12` ) ) = abap_true ).
-    result-check_lock = temp2.
+    result-check_lock = temp4.
 
   ENDMETHOD.
 
@@ -1621,8 +1621,8 @@ OR /z2ui5/cl_cockpit_inst=>check_class_exists( /z2ui5/cl_cockpit_inst=>obj_name(
     " The histogram knows how many roundtrips fell into each latency bucket.
     " The 95th percentile lies in the bucket where the running count passes
     " 95 % - interpolated linearly inside it, capped by the observed maximum.
-    TYPES temp8 TYPE STANDARD TABLE OF ty_p WITH DEFAULT KEY.
-DATA lt_h TYPE temp8.
+    TYPES temp9 TYPE STANDARD TABLE OF ty_p WITH DEFAULT KEY.
+DATA lt_h TYPE temp9.
     DATA lv_total TYPE ty_p.
     DATA lv_cum TYPE ty_p.
     DATA lv_target TYPE ty_p.

@@ -231,8 +231,8 @@ CLASS /z2ui5/cl_cockpit_alert IMPLEMENTATION.
   METHOD evaluate.
 
     DATA lv_rate TYPE p LENGTH 8 DECIMALS 1.
-    TYPES temp1 TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
-DATA lt_app_rules TYPE temp1.
+    TYPES temp2 TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
+DATA lt_app_rules TYPE temp2.
 
     DATA ls_win LIKE LINE OF it_window.
           DATA temp67 TYPE /z2ui5/cl_cockpit_alert=>ty_s_alert.
@@ -393,8 +393,8 @@ DATA lt_app_rules TYPE temp1.
     DATA lt_window TYPE /z2ui5/cl_cockpit_stats=>ty_t_window.
     DATA lt_now TYPE ty_t_alert.
     DATA ls_row TYPE /z2ui5/t_23.
-    TYPES temp2 TYPE STANDARD TABLE OF /z2ui5/t_23 WITH DEFAULT KEY.
-DATA lt_row TYPE temp2.
+    TYPES temp3 TYPE STANDARD TABLE OF /z2ui5/t_23 WITH DEFAULT KEY.
+DATA lt_row TYPE temp3.
     DATA lv_zero TYPE timestampl.
 
     " not check( ), which swallows a failure: an evaluation that fails must
@@ -563,11 +563,11 @@ ENDIF. "#EC CI_NOORDER
 
   METHOD get_history.
 
-    TYPES temp3 TYPE STANDARD TABLE OF /z2ui5/t_23 WITH DEFAULT KEY.
-DATA lt_rows TYPE temp3.
+    TYPES temp4 TYPE STANDARD TABLE OF /z2ui5/t_23 WITH DEFAULT KEY.
+DATA lt_rows TYPE temp4.
     DATA ls_row LIKE LINE OF lt_rows.
       DATA lv_open TYPE abap_bool.
-      DATA temp4 TYPE xsdboolean.
+      DATA temp3 TYPE xsdboolean.
       DATA temp83 TYPE /z2ui5/cl_cockpit_alert=>ty_s_history.
       DATA temp22 TYPE /z2ui5/cl_cockpit_alert=>ty_s_history-status.
       DATA temp23 TYPE /z2ui5/cl_cockpit_alert=>ty_s_history-state.
@@ -579,8 +579,8 @@ DATA lt_rows TYPE temp3.
     ENDTRY.
 
     LOOP AT lt_rows INTO ls_row.
-      temp4 = boolc( ls_row-cleared IS INITIAL ).
-      lv_open = temp4.
+      temp3 = boolc( ls_row-cleared IS INITIAL ).
+      lv_open = temp3.
       CLEAR temp83.
       temp83-id = ls_row-id.
       IF lv_open = abap_true.
@@ -620,14 +620,14 @@ DATA lt_rows TYPE temp3.
   METHOD get_status.
 
     DATA ls_set TYPE /z2ui5/cl_cockpit_setup=>ty_s_settings.
-    DATA temp5 TYPE xsdboolean.
+    DATA temp4 TYPE xsdboolean.
     DATA temp84 TYPE string.
     DATA lv_window LIKE temp84.
     DATA temp85 TYPE string.
     ls_set = /z2ui5/cl_cockpit_setup=>get( ).
     result-notifier  = get_notifier_class( ).
-    temp5 = boolc( it_now IS NOT INITIAL ).
-    result-check_now = temp5.
+    temp4 = boolc( it_now IS NOT INITIAL ).
+    result-check_now = temp4.
 
     IF ls_set-alert_err_pct = 0 AND ls_set-alert_p95_ms = 0.
       result-strip_type = `Information`.

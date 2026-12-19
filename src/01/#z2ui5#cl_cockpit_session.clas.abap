@@ -947,22 +947,22 @@ CLASS /z2ui5/cl_cockpit_session IMPLEMENTATION.
         event       TYPE string,
         http_status TYPE i,
       END OF ty_s_wire.
-    TYPES temp1 TYPE HASHED TABLE OF ty_s_agg WITH UNIQUE KEY root.
-DATA lt_agg TYPE temp1.
-    TYPES temp2 TYPE STANDARD TABLE OF ty_s_agg WITH DEFAULT KEY.
-DATA lt_sorted TYPE temp2.
+    TYPES temp5 TYPE HASHED TABLE OF ty_s_agg WITH UNIQUE KEY root.
+DATA lt_agg TYPE temp5.
+    TYPES temp6 TYPE STANDARD TABLE OF ty_s_agg WITH DEFAULT KEY.
+DATA lt_sorted TYPE temp6.
     DATA lt_node TYPE ty_t_node.
-    TYPES temp3 TYPE STANDARD TABLE OF ty_id WITH DEFAULT KEY.
-DATA lt_failed TYPE temp3.
+    TYPES temp7 TYPE STANDARD TABLE OF ty_id WITH DEFAULT KEY.
+DATA lt_failed TYPE temp7.
     DATA lv_oldest TYPE timestampl.
-    TYPES temp4 TYPE STANDARD TABLE OF ty_s_wire_row WITH DEFAULT KEY.
-DATA lt_wire_row TYPE temp4.
-    TYPES temp5 TYPE SORTED TABLE OF ty_s_wire WITH NON-UNIQUE KEY root timestampl.
-DATA lt_wire TYPE temp5.
+    TYPES temp8 TYPE STANDARD TABLE OF ty_s_wire_row WITH DEFAULT KEY.
+DATA lt_wire_row TYPE temp8.
+    TYPES temp9 TYPE SORTED TABLE OF ty_s_wire WITH NON-UNIQUE KEY root timestampl.
+DATA lt_wire TYPE temp9.
     DATA lt_signal TYPE ty_t_signal.
     DATA lv_key TYPE c LENGTH 32.
         DATA lx TYPE REF TO cx_root.
-    DATA temp6 TYPE xsdboolean.
+    DATA temp1 TYPE xsdboolean.
     DATA lt_root TYPE /z2ui5/cl_cockpit_session=>ty_t_root.
     DATA ls_node LIKE LINE OF lt_node.
       DATA ls_root TYPE /z2ui5/cl_cockpit_session=>ty_s_root.
@@ -977,7 +977,7 @@ DATA lt_wire TYPE temp5.
         DATA temp141 TYPE ty_s_wire.
       DATA lv_since TYPE timestampl.
     DATA lv_pruned TYPE abap_bool.
-    DATA temp7 TYPE xsdboolean.
+    DATA temp2 TYPE xsdboolean.
     DATA ls_agg LIKE LINE OF lt_sorted.
       DATA temp142 TYPE ty_s_session.
       DATA temp22 TYPE /z2ui5/cl_cockpit_session=>ty_s_session-state.
@@ -994,8 +994,8 @@ DATA lt_wire TYPE temp5.
         RETURN.
     ENDTRY.
     result-check_readable = abap_true.
-    temp6 = boolc( lines( lt_node ) >= c_max_nodes ).
-    result-check_capped = temp6.
+    temp1 = boolc( lines( lt_node ) >= c_max_nodes ).
+    result-check_capped = temp1.
 
     lt_root = roots_of( lt_node ).
     LOOP AT lt_node INTO ls_node.
@@ -1095,8 +1095,8 @@ DATA lt_wire TYPE temp5.
     result-sessions = lines( lt_sorted ).
 
     " the framework keeps only the newest drafts of a session by default
-    temp7 = boolc( /z2ui5/cl_cockpit_inst=>get_draft_keep( ) > 0 ).
-    lv_pruned = temp7.
+    temp2 = boolc( /z2ui5/cl_cockpit_inst=>get_draft_keep( ) > 0 ).
+    lv_pruned = temp2.
     " the app of a session is in its newest draft - read for as many
     " sessions as are listed, and a few more when a filter skips some. A
     " search therefore looks at the newest sessions only: searched and
@@ -1170,16 +1170,16 @@ DATA lt_wire TYPE temp5.
   METHOD get_steps.
 
     DATA lt_node TYPE ty_t_node.
-        DATA temp8 TYPE xsdboolean.
+        DATA temp3 TYPE xsdboolean.
         DATA lx TYPE REF TO cx_root.
 
     TRY.
         lt_node = read_nodes( ).
-        temp8 = boolc( /z2ui5/cl_cockpit_inst=>get_draft_keep( ) > 0 ).
+        temp3 = boolc( /z2ui5/cl_cockpit_inst=>get_draft_keep( ) > 0 ).
         result-t_step = steps_of( it_node = lt_node
                                   it_root = roots_of( lt_node )
                                   id      = id
-                                  pruned  = temp8 ).
+                                  pruned  = temp3 ).
         trim_steps( CHANGING cs_steps = result ).
         fill_steps( CHANGING cs_steps = result ).
       CATCH cx_root INTO lx.
@@ -1231,7 +1231,7 @@ DATA lt_wire TYPE temp5.
         DATA lx TYPE REF TO cx_root.
     DATA lt_new TYPE /z2ui5/cl_cockpit_session=>ty_t_value.
     DATA lt_field TYPE /z2ui5/cl_cockpit_session=>ty_t_field.
-    DATA temp9 TYPE xsdboolean.
+    DATA temp4 TYPE xsdboolean.
     DATA ls_field LIKE LINE OF lt_field.
 
     TRY.
@@ -1257,10 +1257,10 @@ DATA lt_wire TYPE temp5.
                         check_all = check_all
                         it_secret = it_secret ).
     ENDIF.
-    temp9 = boolc( id_prev IS INITIAL ).
+    temp4 = boolc( id_prev IS INITIAL ).
     lt_field = diff( it_new      = lt_new
                            it_old      = lt_old
-                           check_first = temp9 ).
+                           check_first = temp4 ).
 
     result-fields = lines( lt_field ).
     LOOP AT lt_field INTO ls_field.
@@ -1314,7 +1314,7 @@ DATA lt_wire TYPE temp5.
           DATA lx TYPE REF TO cx_root.
           DATA temp158 LIKE LINE OF lt_lines.
       DATA lt_field TYPE /z2ui5/cl_cockpit_session=>ty_t_field.
-      DATA temp10 TYPE xsdboolean.
+      DATA temp5 TYPE xsdboolean.
       DATA lv_changes TYPE i.
       DATA ls_field LIKE LINE OF lt_field.
             DATA temp159 LIKE LINE OF lt_lines.
@@ -1405,11 +1405,11 @@ DATA lt_wire TYPE temp5.
         CONTINUE.
       ENDIF.
 
-      temp10 = boolc( lv_prev IS INITIAL ).
+      temp5 = boolc( lv_prev IS INITIAL ).
       lt_field = diff( it_new      = flatten( xml       = lv_xml
                                                  it_secret = ls_steps-t_secret )
                              it_old      = lt_old
-                             check_first = temp10 ).
+                             check_first = temp5 ).
       lv_changes = 0.
       LOOP AT lt_field INTO ls_field.
         CASE ls_field-change.
@@ -1492,8 +1492,8 @@ DATA lt_wire TYPE temp5.
         timestampl TYPE timestampl,
       END OF ty_s_meta.
     DATA lt_rows TYPE ty_t_page.
-    TYPES temp6 TYPE HASHED TABLE OF ty_s_meta WITH UNIQUE KEY id.
-DATA lt_meta TYPE temp6.
+    TYPES temp10 TYPE HASHED TABLE OF ty_s_meta WITH UNIQUE KEY id.
+DATA lt_meta TYPE temp10.
     DATA lt_node TYPE ty_t_node.
     DATA lv_search TYPE string.
         DATA lx TYPE REF TO cx_root.
@@ -1501,7 +1501,7 @@ DATA lt_meta TYPE temp6.
     DATA ls_node LIKE LINE OF lt_node.
       DATA temp165 TYPE ty_s_meta.
     DATA lv_prefilter TYPE abap_bool.
-    DATA temp11 TYPE xsdboolean.
+    DATA temp6 TYPE xsdboolean.
     DATA lv_own TYPE string.
       DATA ls_row LIKE LINE OF lt_rows.
         DATA lv_app TYPE string.
@@ -1536,8 +1536,8 @@ DATA lt_meta TYPE temp6.
 
     " the serialized text escapes <, > and &, so a term with one of them
     " is only found in the decoded fields - every draft is taken apart then
-    temp11 = boolc( lv_search NA `<>&"'` ).
-    lv_prefilter = temp11.
+    temp6 = boolc( lv_search NA `<>&"'` ).
+    lv_prefilter = temp6.
     " the cockpit's own drafts hold copies of what it showed - other users' data
     lv_own = /z2ui5/cl_cockpit_inst=>obj_name( `CL_COCKPIT_APP` ).
     " the newest drafts first - read_nodes( ) stops at c_max_nodes
@@ -1609,13 +1609,13 @@ DATA lt_meta TYPE temp6.
     TYPES ty_id TYPE c LENGTH 32.
     DATA lt_rows TYPE ty_t_page.
     DATA lt_link TYPE ty_t_link.
-    TYPES temp7 TYPE STANDARD TABLE OF ty_id WITH DEFAULT KEY.
-DATA lt_ids TYPE temp7.
+    TYPES temp11 TYPE STANDARD TABLE OF ty_id WITH DEFAULT KEY.
+DATA lt_ids TYPE temp11.
     DATA lt_failed TYPE ty_t_id.
     DATA lv_oldest TYPE timestampl.
     DATA lt_node TYPE ty_t_node.
         DATA lx TYPE REF TO cx_root.
-    DATA temp12 TYPE xsdboolean.
+    DATA temp7 TYPE xsdboolean.
       DATA ls_row LIKE LINE OF lt_rows.
         DATA temp168 TYPE /z2ui5/cl_cockpit_session=>ty_s_link.
     DATA lv_id LIKE LINE OF lt_ids.
@@ -1628,8 +1628,8 @@ DATA lt_ids TYPE temp7.
         result-error = lx->get_text( ).
         RETURN.
     ENDTRY.
-    temp12 = boolc( lines( lt_node ) >= c_max_nodes ).
-    result-check_capped = temp12.
+    temp7 = boolc( lines( lt_node ) >= c_max_nodes ).
+    result-check_capped = temp7.
     DO.
       IF ( sy-index - 1 ) * 50 >= lines( lt_node ).
         EXIT.
@@ -1689,14 +1689,14 @@ DATA lt_ids TYPE temp7.
         target TYPE string,
         count  TYPE i,
       END OF ty_s_count.
-    TYPES temp8 TYPE HASHED TABLE OF ty_s_app WITH UNIQUE KEY id.
-DATA lt_app TYPE temp8.
-    TYPES temp9 TYPE HASHED TABLE OF ty_s_count WITH UNIQUE KEY source target.
-DATA lt_count TYPE temp9.
-    TYPES temp10 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
-DATA lt_prev TYPE temp10.
-    TYPES temp11 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
-DATA lt_failed TYPE temp11.
+    TYPES temp12 TYPE HASHED TABLE OF ty_s_app WITH UNIQUE KEY id.
+DATA lt_app TYPE temp12.
+    TYPES temp13 TYPE HASHED TABLE OF ty_s_count WITH UNIQUE KEY source target.
+DATA lt_count TYPE temp13.
+    TYPES temp14 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+DATA lt_prev TYPE temp14.
+    TYPES temp15 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+DATA lt_failed TYPE temp15.
     DATA lv_source TYPE string.
     DATA lv_target TYPE string.
 
@@ -1845,8 +1845,8 @@ DATA lt_failed TYPE temp11.
         text  TYPE string,
         count TYPE i,
       END OF ty_s_count.
-    TYPES temp12 TYPE HASHED TABLE OF ty_s_count WITH UNIQUE KEY text.
-DATA lt_error TYPE temp12.
+    TYPES temp16 TYPE HASHED TABLE OF ty_s_count WITH UNIQUE KEY text.
+DATA lt_error TYPE temp16.
     DATA lv_run TYPE i.
     DATA lv_run_from TYPE timestampl.
     DATA lv_failed TYPE i.
@@ -2047,10 +2047,10 @@ DATA lt_error TYPE temp12.
         before TYPE i,
         after  TYPE i,
       END OF ty_s_count.
-    TYPES temp13 TYPE HASHED TABLE OF ty_s_row WITH UNIQUE KEY tab row.
-DATA lt_row TYPE temp13.
-    TYPES temp14 TYPE HASHED TABLE OF ty_s_count WITH UNIQUE KEY tab.
-DATA lt_count TYPE temp14.
+    TYPES temp17 TYPE HASHED TABLE OF ty_s_row WITH UNIQUE KEY tab row.
+DATA lt_row TYPE temp17.
+    TYPES temp18 TYPE HASHED TABLE OF ty_s_count WITH UNIQUE KEY tab.
+DATA lt_count TYPE temp18.
     DATA lt_values TYPE ty_t_value.
     DATA lv_pos TYPE i.
       DATA lv_pass LIKE sy-index.
@@ -2153,10 +2153,10 @@ DATA lt_count TYPE temp14.
         timestampl TYPE timestampl,
       END OF ty_s_meta.
     TYPES ty_id TYPE c LENGTH 32.
-    TYPES temp15 TYPE HASHED TABLE OF ty_s_meta WITH UNIQUE KEY id.
-DATA lt_meta TYPE temp15.
-    TYPES temp16 TYPE HASHED TABLE OF ty_id WITH UNIQUE KEY table_line.
-DATA lt_prev TYPE temp16.
+    TYPES temp19 TYPE HASHED TABLE OF ty_s_meta WITH UNIQUE KEY id.
+DATA lt_meta TYPE temp19.
+    TYPES temp20 TYPE HASHED TABLE OF ty_id WITH UNIQUE KEY table_line.
+DATA lt_prev TYPE temp20.
     DATA lv_key TYPE ty_id.
 
     DATA ls_node LIKE LINE OF it_node.
@@ -2166,7 +2166,7 @@ DATA lt_prev TYPE temp16.
       DATA ls_outcome LIKE temp194.
       DATA ls_meta TYPE ty_s_meta.
       DATA lv_found TYPE abap_bool.
-      DATA temp13 TYPE xsdboolean.
+      DATA temp8 TYPE xsdboolean.
       DATA temp195 LIKE sy-subrc.
       DATA temp196 LIKE sy-subrc.
     LOOP AT it_node INTO ls_node.
@@ -2187,8 +2187,8 @@ DATA lt_prev TYPE temp16.
       READ TABLE lt_meta INTO ls_meta WITH TABLE KEY id = lv_key.
       " kept at once: the downport turns the line_exists( ) below into a READ
       " TABLE in front of this IF, which would overwrite sy-subrc
-      temp13 = boolc( sy-subrc = 0 ).
-      lv_found = temp13.
+      temp8 = boolc( sy-subrc = 0 ).
+      lv_found = temp8.
       temp196 = sy-subrc.
       READ TABLE lt_prev WITH KEY table_line = lv_key TRANSPORTING NO FIELDS.
       temp195 = sy-subrc.
@@ -2220,10 +2220,10 @@ DATA lt_prev TYPE temp16.
       END OF ty_s_seen.
     DATA lt_failing TYPE ty_t_sample.
     DATA lt_others TYPE ty_t_sample.
-    TYPES temp17 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
-DATA lt_done TYPE temp17.
-    TYPES temp18 TYPE HASHED TABLE OF ty_s_seen WITH UNIQUE KEY object value.
-DATA lt_seen TYPE temp18.
+    TYPES temp21 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+DATA lt_done TYPE temp21.
+    TYPES temp22 TYPE HASHED TABLE OF ty_s_seen WITH UNIQUE KEY object value.
+DATA lt_seen TYPE temp22.
     DATA lv_xml TYPE string.
         DATA lv_id LIKE LINE OF it_id.
           DATA temp197 TYPE /z2ui5/cl_cockpit_session=>ty_t_business.
@@ -2324,14 +2324,14 @@ DATA lt_seen TYPE temp18.
         common TYPE ty_s_common,
         f_pct  TYPE i,
       END OF ty_s_rank.
-    TYPES temp19 TYPE HASHED TABLE OF ty_s_count WITH UNIQUE KEY path value.
-DATA lt_failing TYPE temp19.
-    TYPES temp20 TYPE HASHED TABLE OF ty_s_count WITH UNIQUE KEY path value.
-DATA lt_others TYPE temp20.
-    TYPES temp21 TYPE HASHED TABLE OF ty_s_key WITH UNIQUE KEY sample path value.
-DATA lt_once TYPE temp21.
-    TYPES temp22 TYPE STANDARD TABLE OF ty_s_rank WITH DEFAULT KEY.
-DATA lt_rank TYPE temp22.
+    TYPES temp23 TYPE HASHED TABLE OF ty_s_count WITH UNIQUE KEY path value.
+DATA lt_failing TYPE temp23.
+    TYPES temp24 TYPE HASHED TABLE OF ty_s_count WITH UNIQUE KEY path value.
+DATA lt_others TYPE temp24.
+    TYPES temp25 TYPE HASHED TABLE OF ty_s_key WITH UNIQUE KEY sample path value.
+DATA lt_once TYPE temp25.
+    TYPES temp26 TYPE STANDARD TABLE OF ty_s_rank WITH DEFAULT KEY.
+DATA lt_rank TYPE temp26.
     DATA lv_failing TYPE i.
     DATA lv_others TYPE i.
     DATA lv_pct TYPE i.
@@ -2453,8 +2453,8 @@ DATA lt_rank TYPE temp22.
       BEGIN OF ty_s_seen,
         object TYPE string,
       END OF ty_s_seen.
-    TYPES temp23 TYPE HASHED TABLE OF ty_s_seen WITH UNIQUE KEY object.
-DATA lt_seen TYPE temp23.
+    TYPES temp27 TYPE HASHED TABLE OF ty_s_seen WITH UNIQUE KEY object.
+DATA lt_seen TYPE temp27.
     DATA lv_xml TYPE string.
         DATA lt_ids TYPE /z2ui5/cl_cockpit_session=>ty_t_id.
         DATA lv_id LIKE LINE OF lt_ids.
@@ -2505,8 +2505,8 @@ DATA lt_seen TYPE temp23.
   METHOD scan_app.
 
     DATA lt_rows TYPE ty_t_page.
-    TYPES temp24 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
-DATA lt_skip TYPE temp24.
+    TYPES temp28 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+DATA lt_skip TYPE temp28.
     DATA lv_scanned TYPE i.
 
     DATA lv_app TYPE string.
@@ -2648,10 +2648,10 @@ DATA lt_skip TYPE temp24.
         prev TYPE c LENGTH 32,
       END OF ty_s_link.
     TYPES ty_id TYPE c LENGTH 32.
-    TYPES temp25 TYPE HASHED TABLE OF ty_s_link WITH UNIQUE KEY id.
-DATA lt_link TYPE temp25.
-    TYPES temp26 TYPE HASHED TABLE OF ty_id WITH UNIQUE KEY table_line.
-DATA lt_path TYPE temp26.
+    TYPES temp29 TYPE HASHED TABLE OF ty_s_link WITH UNIQUE KEY id.
+DATA lt_link TYPE temp29.
+    TYPES temp30 TYPE HASHED TABLE OF ty_id WITH UNIQUE KEY table_line.
+DATA lt_path TYPE temp30.
     DATA lv_cur TYPE ty_id.
     DATA lv_root TYPE ty_id.
 
@@ -2736,8 +2736,8 @@ DATA lt_path TYPE temp26.
         id   TYPE c LENGTH 32,
         step TYPE i,
       END OF ty_s_index.
-    TYPES temp27 TYPE HASHED TABLE OF ty_s_index WITH UNIQUE KEY id.
-DATA lt_index TYPE temp27.
+    TYPES temp31 TYPE HASHED TABLE OF ty_s_index WITH UNIQUE KEY id.
+DATA lt_index TYPE temp31.
     DATA lt_mine TYPE ty_t_node.
     DATA lv_last TYPE timestampl.
 
@@ -2843,10 +2843,10 @@ DATA lt_index TYPE temp27.
         object TYPE string,
         value  TYPE string,
       END OF ty_s_seen.
-    TYPES temp28 TYPE HASHED TABLE OF ty_s_row WITH UNIQUE KEY id.
-DATA lt_data TYPE temp28.
-    TYPES temp29 TYPE HASHED TABLE OF ty_s_seen WITH UNIQUE KEY object value.
-DATA lt_seen TYPE temp29.
+    TYPES temp37 TYPE HASHED TABLE OF ty_s_row WITH UNIQUE KEY id.
+DATA lt_data TYPE temp37.
+    TYPES temp38 TYPE HASHED TABLE OF ty_s_seen WITH UNIQUE KEY object value.
+DATA lt_seen TYPE temp38.
     DATA lt_id TYPE ty_t_id.
     DATA lt_prev TYPE ty_t_value.
     DATA lv_prev_id TYPE string.
@@ -3186,8 +3186,8 @@ OR temp1 = 0.
         object TYPE string,
         value  TYPE string,
       END OF ty_s_seen.
-    TYPES temp30 TYPE HASHED TABLE OF ty_s_seen WITH UNIQUE KEY object value.
-DATA lt_seen TYPE temp30.
+    TYPES temp39 TYPE HASHED TABLE OF ty_s_seen WITH UNIQUE KEY object value.
+DATA lt_seen TYPE temp39.
     DATA lv_name TYPE string.
 
     DATA lt_catalogue TYPE /z2ui5/if_client=>ty_t_name_value.
@@ -3251,8 +3251,8 @@ DATA lt_seen TYPE temp30.
         text   TYPE string,
         weak   TYPE string,
       END OF ty_s_row.
-    TYPES temp31 TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
-DATA lt_row TYPE temp31.
+    TYPES temp40 TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
+DATA lt_row TYPE temp40.
     DATA lv_prefix TYPE string.
     DATA lv_comp TYPE string.
 
@@ -3262,7 +3262,7 @@ DATA lt_row TYPE temp31.
         DATA temp236 TYPE ty_s_row.
     DATA ls_row LIKE LINE OF lt_row.
       DATA lv_error TYPE abap_bool.
-      DATA temp14 TYPE xsdboolean.
+      DATA temp9 TYPE xsdboolean.
       DATA temp237 TYPE /z2ui5/cl_cockpit_session=>ty_s_message.
     LOOP AT it_value INTO ls_value.
       " find( occ = -1 ), see business_of
@@ -3297,9 +3297,9 @@ DATA lt_row TYPE temp31.
     ENDLOOP.
 
     LOOP AT lt_row INTO ls_row.
-      temp14 = boolc( ls_row-type = `E` OR ls_row-type = `A` OR ls_row-type = `X`
+      temp9 = boolc( ls_row-type = `E` OR ls_row-type = `A` OR ls_row-type = `X`
 OR ls_row-type = `ERROR` ).
-      lv_error = temp14.
+      lv_error = temp9.
       " TEXT is too common a name - it counts only next to an error type
       IF ls_row-text IS INITIAL AND lv_error = abap_true.
         ls_row-text = ls_row-weak.
@@ -3332,8 +3332,8 @@ OR ls_row-type = `ERROR` ).
         error_class   TYPE c LENGTH 30,
         error_head    TYPE c LENGTH 200,
       END OF ty_s_log.
-    TYPES temp32 TYPE STANDARD TABLE OF ty_s_log WITH DEFAULT KEY.
-DATA lt_log TYPE temp32.
+    TYPES temp41 TYPE STANDARD TABLE OF ty_s_log WITH DEFAULT KEY.
+DATA lt_log TYPE temp41.
     DATA lt_id TYPE ty_t_id.
 
     DATA ls_step LIKE LINE OF ct_step.
@@ -3387,8 +3387,8 @@ DATA lt_log TYPE temp32.
         xml  TYPE string,
       END OF ty_s_screen.
     DATA lt_id TYPE ty_t_id.
-    TYPES temp33 TYPE HASHED TABLE OF ty_s_screen WITH UNIQUE KEY step.
-DATA lt_screen TYPE temp33.
+    TYPES temp42 TYPE HASHED TABLE OF ty_s_screen WITH UNIQUE KEY step.
+DATA lt_screen TYPE temp42.
     DATA lv_screen TYPE string.
     DATA lv_request TYPE string.
     DATA lv_response TYPE string.
@@ -3640,14 +3640,14 @@ DATA lt_screen TYPE temp33.
         label TYPE string,
         count TYPE i,
       END OF ty_s_count.
-    TYPES temp34 TYPE STANDARD TABLE OF ty_s_open WITH DEFAULT KEY.
-DATA lt_stack TYPE temp34.
-    TYPES temp35 TYPE HASHED TABLE OF ty_s_count WITH UNIQUE KEY label.
-DATA lt_count TYPE temp35.
+    TYPES temp43 TYPE STANDARD TABLE OF ty_s_open WITH DEFAULT KEY.
+DATA lt_stack TYPE temp43.
+    TYPES temp44 TYPE HASHED TABLE OF ty_s_count WITH UNIQUE KEY label.
+DATA lt_count TYPE temp44.
     DATA lt_entry TYPE ty_t_entry.
     DATA lt_leaf TYPE ty_t_leaf.
-    TYPES temp36 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
-DATA lt_visible TYPE temp36.
+    TYPES temp45 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+DATA lt_visible TYPE temp45.
     DATA ls_open TYPE ty_s_open.
     DATA lv_pos TYPE i.
     DATA lv_attributes TYPE string.
@@ -3661,14 +3661,14 @@ DATA lt_visible TYPE temp36.
       DATA lv_gt TYPE i.
       DATA lv_tag TYPE string.
       DATA lv_first TYPE string.
-      DATA temp15 TYPE xsdboolean.
+      DATA temp10 TYPE xsdboolean.
         DATA lv_blank TYPE i.
           DATA lv_id TYPE string.
           DATA lv_label LIKE ls_open-name.
           FIELD-SYMBOLS <count> TYPE ty_s_count.
             DATA temp252 TYPE ty_s_count.
           DATA temp253 TYPE /z2ui5/cl_cockpit_session=>ty_s_entry.
-          DATA temp16 TYPE xsdboolean.
+          DATA temp11 TYPE xsdboolean.
             DATA lv_name LIKE ls_open-name.
         DATA lv_top TYPE i.
           DATA temp254 TYPE /z2ui5/cl_cockpit_session=>ty_s_leaf.
@@ -3716,8 +3716,8 @@ DATA lt_visible TYPE temp36.
         CONTINUE.
       ENDIF.
 
-      temp15 = boolc( lv_first = `/` ).
-      lv_close = temp15.
+      temp10 = boolc( lv_first = `/` ).
+      lv_close = temp10.
       lv_self = abap_false.
       IF lv_close = abap_false.
         IF substring( val = lv_tag
@@ -3787,8 +3787,8 @@ DATA lt_visible TYPE temp36.
           CLEAR temp253.
           temp253-id = lv_id.
           temp253-label = lv_label.
-          temp16 = boolc( lv_id CP `o*` ).
-          temp253-check_object = temp16.
+          temp11 = boolc( lv_id CP `o*` ).
+          temp253-check_object = temp11.
           INSERT temp253 INTO TABLE lt_entry.
         ELSEIF <parent>-kind = `E` AND <parent>-root CP `o*`.
           " a class part of an object: its attributes belong to the object
@@ -3907,10 +3907,10 @@ DATA lt_visible TYPE temp36.
 
   METHOD diff.
 
-    TYPES temp37 TYPE HASHED TABLE OF ty_s_value WITH UNIQUE KEY path.
-DATA lt_old TYPE temp37.
-    TYPES temp38 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
-DATA lt_seen TYPE temp38.
+    TYPES temp46 TYPE HASHED TABLE OF ty_s_value WITH UNIQUE KEY path.
+DATA lt_old TYPE temp46.
+    TYPES temp47 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+DATA lt_seen TYPE temp47.
 
     DATA ls_old LIKE LINE OF it_old.
     DATA ls_new LIKE LINE OF it_new.
@@ -4124,8 +4124,8 @@ DATA lt_seen TYPE temp38.
 
     DATA lv_tab TYPE string.
     DATA lt_range TYPE ty_r_draft_id.
-    TYPES temp39 TYPE HASHED TABLE OF ty_s_page_row WITH UNIQUE KEY id.
-DATA lt_order TYPE temp39.
+    TYPES temp48 TYPE HASHED TABLE OF ty_s_page_row WITH UNIQUE KEY id.
+DATA lt_order TYPE temp48.
 
     DATA lv_from TYPE i.
     DATA ls_node LIKE LINE OF it_node.
@@ -4247,11 +4247,11 @@ DATA lt_order TYPE temp39.
 
     " behind the installation's prefix - a rename rewrites references,
     " never a literal
-    DATA temp17 TYPE xsdboolean.
-    temp17 = boolc( label CP /z2ui5/cl_cockpit_inst=>obj_name( `CL_UI5_*` )
+    DATA temp12 TYPE xsdboolean.
+    temp12 = boolc( label CP /z2ui5/cl_cockpit_inst=>obj_name( `CL_UI5_*` )
 OR label CP /z2ui5/cl_cockpit_inst=>obj_name( `CL_SRT_*` )
 OR label CP /z2ui5/cl_cockpit_inst=>obj_name( `CL_AJSON*` ) ).
-    result = temp17.
+    result = temp12.
 
   ENDMETHOD.
 
@@ -4261,7 +4261,7 @@ OR label CP /z2ui5/cl_cockpit_inst=>obj_name( `CL_AJSON*` ) ).
     DATA lv_dash TYPE i.
     DATA lv_bracket TYPE i.
     DATA temp267 LIKE sy-subrc.
-    DATA temp18 TYPE xsdboolean.
+    DATA temp13 TYPE xsdboolean.
     lv_name = path.
     lv_dash = find( val = lv_name
                           sub = `-`
@@ -4284,8 +4284,8 @@ OR label CP /z2ui5/cl_cockpit_inst=>obj_name( `CL_AJSON*` ) ).
     lv_name = to_upper( lv_name ).
     READ TABLE it_secret WITH KEY table_line = lv_name TRANSPORTING NO FIELDS.
     temp267 = sy-subrc.
-    temp18 = boolc( temp267 = 0 ).
-    result = temp18.
+    temp13 = boolc( temp267 = 0 ).
+    result = temp13.
 
   ENDMETHOD.
 

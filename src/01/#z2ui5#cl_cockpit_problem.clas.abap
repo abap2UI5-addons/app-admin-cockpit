@@ -333,7 +333,7 @@ DATA lt_row TYPE temp2.
     DATA temp26 LIKE sy-subrc.
     DATA lv_loc TYPE string.
     DATA temp27 LIKE sy-subrc.
-    DATA temp1 TYPE xsdboolean.
+    DATA temp9 TYPE xsdboolean.
     READ TABLE it_scope WITH KEY table_line = `*` TRANSPORTING NO FIELDS.
     temp26 = sy-subrc.
     IF temp26 = 0.
@@ -343,8 +343,8 @@ DATA lt_row TYPE temp2.
     lv_loc = to_upper( condense( location ) ).
     READ TABLE it_scope WITH KEY table_line = lv_loc TRANSPORTING NO FIELDS.
     temp27 = sy-subrc.
-    temp1 = boolc( lv_loc IS NOT INITIAL AND temp27 = 0 ).
-    result = temp1.
+    temp9 = boolc( lv_loc IS NOT INITIAL AND temp27 = 0 ).
+    result = temp9.
 
   ENDMETHOD.
 
