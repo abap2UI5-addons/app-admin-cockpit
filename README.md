@@ -255,7 +255,7 @@ that sorts before `Z2UI5_CL_COCKPIT_MONITOR`, the cockpit says so; call
 | Mode | `ALL` | `ALL`, `SAMPLE`, `ERRORS`, `OFF` |
 | Sample share | 10 % | `SAMPLE` only; 1, 2, 4, 5, 10, 20, 25, 50 or 100 - another value is rounded down to one of them, so each sample counts a whole number of times |
 | Slow roundtrip from | 2000 ms | lands in the raw log with its phases |
-| Retention log, users, activity | 30 days | |
+| Retention log, users | 30 days | the live activity (`Z2UI5_T_20`) is kept for a day |
 | Retention aggregates | 400 days | |
 | User tracking | `HASH` | `HASH`, `NONE`, `NAME` - see below |
 | App unused after | 90 days | Apps tab |
@@ -904,8 +904,9 @@ rolled back and named in the job's message, and the drafts and the alerts
 still run:
 
 The own tables include the locations (`Z2UI5_T_38`, by the retention of the
-aggregates), the session track (`Z2UI5_T_37`, a day) and the problems marked
-done (`Z2UI5_T_35`, `Z2UI5_T_36`, after *Delete problems done after*).
+aggregates), the live activity (`Z2UI5_T_20`, a day), the session track
+(`Z2UI5_T_37`, a day) and the problems marked done (`Z2UI5_T_35`,
+`Z2UI5_T_36`, after *Delete problems done after*).
 
 - **Standard ABAP** - a two-line report, scheduled in SM36:
 
