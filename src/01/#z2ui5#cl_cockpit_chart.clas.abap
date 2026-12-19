@@ -121,6 +121,7 @@ CLASS /z2ui5/cl_cockpit_chart DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE string.
 
+    "! A text cut to len characters, the last three of them "...".
     CLASS-METHODS cut
       IMPORTING
         val           TYPE clike
@@ -160,7 +161,7 @@ CLASS /z2ui5/cl_cockpit_chart IMPLEMENTATION.
     result = val.
     IF strlen( result ) > len AND len > 3.
       result = |{ substring( val = result
-                             len = len - 1 ) }...|.
+                             len = len - 3 ) }...|.
     ENDIF.
 
   ENDMETHOD.
@@ -184,7 +185,7 @@ CLASS /z2ui5/cl_cockpit_chart IMPLEMENTATION.
     DATA lv_rows TYPE i.
       DATA lv_y TYPE i.
       DATA lv_w TYPE i.
-      DATA temp13 TYPE string.
+      DATA temp15 TYPE string.
       DATA temp1 TYPE string.
     LOOP AT it_bar INTO ls_bar TO c_max_bars.
       lv_max = nmax( val1 = lv_max
@@ -202,9 +203,9 @@ CLASS /z2ui5/cl_cockpit_chart IMPLEMENTATION.
       lv_w = nmax( val1 = 2
                          val2 = ls_bar-value * lc_bar_w DIV lv_max ).
       IF ls_bar-note IS NOT INITIAL.
-        temp13 = |, { esc( ls_bar-note ) }|.
+        temp15 = |, { esc( ls_bar-note ) }|.
       ELSE.
-        CLEAR temp13.
+        CLEAR temp15.
       ENDIF.
       IF ls_bar-note IS NOT INITIAL.
         temp1 = | ({ esc( ls_bar-note ) })|.
@@ -212,7 +213,7 @@ CLASS /z2ui5/cl_cockpit_chart IMPLEMENTATION.
         CLEAR temp1.
       ENDIF.
       result = |{ result }<g><title>{ esc( ls_bar-label ) }: { ls_bar-value }| &&
-               |{ temp13 }</title>| &&
+               |{ temp15 }</title>| &&
                |<text x="{ lc_label_w - 8 }" y="{ lv_y + 13 }" text-anchor="end" fill="currentColor">| &&
                |{ esc( cut( val = ls_bar-label
                             len = 26 ) ) }</text>| &&
@@ -239,8 +240,8 @@ CLASS /z2ui5/cl_cockpit_chart IMPLEMENTATION.
     DATA lv_every TYPE i.
       DATA lv_i TYPE i.
       DATA lv_x TYPE i.
-      DATA temp14 TYPE i.
-      DATA lv_bh LIKE temp14.
+      DATA temp16 TYPE i.
+      DATA lv_bh LIKE temp16.
     LOOP AT it_bar INTO ls_bar.
       lv_max = nmax( val1 = lv_max
                      val2 = ls_bar-value ).
@@ -267,11 +268,11 @@ CLASS /z2ui5/cl_cockpit_chart IMPLEMENTATION.
       lv_i = sy-tabix - 1.
       lv_x = lc_left + lv_i * lv_step + ( lv_step - lv_bw ) DIV 2.
       IF lv_max > 0.
-        temp14 = ls_bar-value * ( lc_h - 8 ) DIV lv_max.
+        temp16 = ls_bar-value * ( lc_h - 8 ) DIV lv_max.
       ELSE.
-        CLEAR temp14.
+        CLEAR temp16.
       ENDIF.
-      lv_bh = temp14.
+      lv_bh = temp16.
       result = |{ result }<g><title>{ esc( ls_bar-label ) }: { ls_bar-value }</title>| &&
                |<rect x="{ lc_left + lv_i * lv_step }" y="0" width="{ lv_step }" height="{ lc_h }" fill="transparent"/>|.
       IF lv_bh > 0.
@@ -294,24 +295,24 @@ CLASS /z2ui5/cl_cockpit_chart IMPLEMENTATION.
 DATA lt_level TYPE temp1.
     DATA lv_max TYPE i.
 
-    DATA temp15 TYPE /z2ui5/cl_cockpit_chart=>ty_s_node.
+    DATA temp17 TYPE /z2ui5/cl_cockpit_chart=>ty_s_node.
       DATA lv_changed LIKE abap_false.
       DATA ls_edge LIKE LINE OF it_edge.
         DATA ls_src TYPE /z2ui5/cl_cockpit_chart=>ty_s_node.
         FIELD-SYMBOLS <ls_tgt> TYPE /z2ui5/cl_cockpit_chart=>ty_s_node.
-          DATA temp16 TYPE /z2ui5/cl_cockpit_chart=>ty_s_node.
+          DATA temp18 TYPE /z2ui5/cl_cockpit_chart=>ty_s_node.
     DATA ls_level LIKE LINE OF lt_level.
-      DATA temp17 TYPE /z2ui5/cl_cockpit_setup=>ty_t_names.
-      DATA lt_name LIKE temp17.
+      DATA temp19 TYPE /z2ui5/cl_cockpit_setup=>ty_t_names.
+      DATA lt_name LIKE temp19.
       DATA lv_name LIKE LINE OF lt_name.
-        DATA temp19 LIKE sy-subrc.
-          DATA temp20 TYPE /z2ui5/cl_cockpit_chart=>ty_s_node.
+        DATA temp21 LIKE sy-subrc.
+          DATA temp22 TYPE /z2ui5/cl_cockpit_chart=>ty_s_node.
           DATA temp2 TYPE /z2ui5/cl_cockpit_chart=>ty_s_node-level.
-      DATA temp21 LIKE LINE OF result.
-    CLEAR temp15.
-    temp15-name = `(start)`.
-    temp15-level = 0.
-    INSERT temp15 INTO TABLE lt_level.
+      DATA temp23 LIKE LINE OF result.
+    CLEAR temp17.
+    temp17-name = `(start)`.
+    temp17-level = 0.
+    INSERT temp17 INTO TABLE lt_level.
     " relax along the edges - a node one step behind its nearest source
     DO lines( it_edge ) + 1 TIMES.
       lv_changed = abap_false.
@@ -322,10 +323,10 @@ DATA lt_level TYPE temp1.
         ENDIF.
         READ TABLE lt_level ASSIGNING <ls_tgt> WITH TABLE KEY name = ls_edge-target.
         IF sy-subrc <> 0.
-          CLEAR temp16.
-          temp16-name = ls_edge-target.
-          temp16-level = ls_src-level + 1.
-          INSERT temp16 INTO TABLE lt_level.
+          CLEAR temp18.
+          temp18-name = ls_edge-target.
+          temp18-level = ls_src-level + 1.
+          INSERT temp18 INTO TABLE lt_level.
           lv_changed = abap_true.
         ELSEIF <ls_tgt>-level > ls_src-level + 1.
           <ls_tgt>-level = ls_src-level + 1.
@@ -343,29 +344,29 @@ DATA lt_level TYPE temp1.
     " not reached from the start (a session older than the drafts read) -
     " the first column of apps; the ends of a session after everything
     LOOP AT it_edge INTO ls_edge.
-      CLEAR temp17.
-      INSERT ls_edge-source INTO TABLE temp17.
-      INSERT ls_edge-target INTO TABLE temp17.
-      lt_name = temp17.
+      CLEAR temp19.
+      INSERT ls_edge-source INTO TABLE temp19.
+      INSERT ls_edge-target INTO TABLE temp19.
+      lt_name = temp19.
       LOOP AT lt_name INTO lv_name.
         READ TABLE lt_level WITH KEY name = lv_name TRANSPORTING NO FIELDS.
-        temp19 = sy-subrc.
-        IF NOT temp19 = 0.
-          CLEAR temp20.
-          temp20-name = lv_name.
+        temp21 = sy-subrc.
+        IF NOT temp21 = 0.
+          CLEAR temp22.
+          temp22-name = lv_name.
           IF lv_name CP `(end*`.
             temp2 = lv_max + 1.
           ELSE.
             temp2 = 1.
           ENDIF.
-          temp20-level = temp2.
-          INSERT temp20 INTO TABLE lt_level.
+          temp22-level = temp2.
+          INSERT temp22 INTO TABLE lt_level.
         ENDIF.
       ENDLOOP.
     ENDLOOP.
     LOOP AT lt_level INTO ls_level.
-      temp21 = |{ ls_level-name }={ ls_level-level }|.
-      APPEND temp21 TO result.
+      temp23 = |{ ls_level-name }={ ls_level-level }|.
+      APPEND temp23 TO result.
     ENDLOOP.
 
   ENDMETHOD.
@@ -375,22 +376,22 @@ DATA lt_level TYPE temp1.
     TYPES temp2 TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
 DATA lt_rows TYPE temp2.
 
-    DATA temp22 TYPE /z2ui5/cl_cockpit_setup=>ty_t_names.
-    DATA lv_entry LIKE LINE OF temp22.
+    DATA temp24 TYPE /z2ui5/cl_cockpit_setup=>ty_t_names.
+    DATA lv_entry LIKE LINE OF temp24.
       DATA lv_name TYPE string.
       DATA lv_level TYPE string.
       DATA lv_eq TYPE i.
         DATA lv_pos TYPE i.
-      DATA temp23 TYPE i.
-      DATA lv_col LIKE temp23.
+      DATA temp25 TYPE i.
+      DATA lv_col LIKE temp25.
       DATA lv_row LIKE LINE OF lt_rows.
       FIELD-SYMBOLS <temp3> LIKE LINE OF lt_rows.
       DATA temp4 LIKE sy-tabix.
-      FIELD-SYMBOLS <temp24> LIKE LINE OF lt_rows.
-      DATA temp25 LIKE sy-tabix.
-      DATA temp26 TYPE /z2ui5/cl_cockpit_chart=>ty_s_node.
-    temp22 = levels_of( it_edge ).
-    LOOP AT temp22 INTO lv_entry.
+      FIELD-SYMBOLS <temp26> LIKE LINE OF lt_rows.
+      DATA temp27 LIKE sy-tabix.
+      DATA temp28 TYPE /z2ui5/cl_cockpit_chart=>ty_s_node.
+    temp24 = levels_of( it_edge ).
+    LOOP AT temp24 INTO lv_entry.
       SPLIT lv_entry AT `=` INTO lv_name lv_level.
       " a name with "=" in it - the level is after the last one
       FIND ALL OCCURRENCES OF `=` IN lv_entry MATCH COUNT lv_eq.
@@ -403,8 +404,8 @@ DATA lt_rows TYPE temp2.
         lv_level = substring( val = lv_entry
                               off = lv_pos + 1 ).
       ENDIF.
-      temp23 = lv_level.
-      lv_col = temp23.
+      temp25 = lv_level.
+      lv_col = temp25.
       WHILE lines( lt_rows ) <= lv_col.
         APPEND 0 TO lt_rows.
       ENDWHILE.
@@ -415,20 +416,20 @@ DATA lt_rows TYPE temp2.
         ASSERT 1 = 0.
       ENDIF.
       lv_row = <temp3>.
-      temp25 = sy-tabix.
-      READ TABLE lt_rows INDEX lv_col + 1 ASSIGNING <temp24>.
-      sy-tabix = temp25.
+      temp27 = sy-tabix.
+      READ TABLE lt_rows INDEX lv_col + 1 ASSIGNING <temp26>.
+      sy-tabix = temp27.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
-      <temp24> = lv_row + 1.
-      CLEAR temp26.
-      temp26-name = lv_name.
-      temp26-level = lv_col.
-      temp26-row = lv_row.
-      temp26-x = 10 + lv_col * c_col_w.
-      temp26-y = 10 + lv_row * c_row_h.
-      INSERT temp26 INTO TABLE result.
+      <temp26> = lv_row + 1.
+      CLEAR temp28.
+      temp28-name = lv_name.
+      temp28-level = lv_col.
+      temp28-row = lv_row.
+      temp28-x = 10 + lv_col * c_col_w.
+      temp28-y = 10 + lv_row * c_row_h.
+      INSERT temp28 INTO TABLE result.
     ENDLOOP.
 
   ENDMETHOD.
@@ -447,7 +448,7 @@ DATA lt_rows TYPE temp2.
       DATA lv_ly TYPE /z2ui5/cl_cockpit_chart=>ty_s_node-y.
       DATA lv_low TYPE i.
     DATA lv_lx TYPE /z2ui5/cl_cockpit_chart=>ty_s_node-x.
-    DATA temp27 TYPE string.
+    DATA temp29 TYPE string.
     lv_w = 1 + is_edge-count * 5 DIV nmax( val1 = 1
                                                  val2 = max ).
     IF lane = 0.
@@ -477,13 +478,13 @@ DATA lt_rows TYPE temp2.
     ENDIF.
     lv_lx = ( lv_x1 + 3 * lv_c1x + 3 * lv_c2x + lv_x2 ) DIV 8.
     IF is_edge-target CP `*error*`.
-      temp27 = cs_color-critical.
+      temp29 = cs_color-critical.
     ELSE.
-      temp27 = cs_color-series.
+      temp29 = cs_color-series.
     ENDIF.
     result = |<g><title>{ esc( is_edge-source ) } to { esc( is_edge-target ) }: { is_edge-count }</title>| &&
              |<path d="M{ lv_x1 },{ lv_y1 } C{ lv_c1x },{ lv_c1y } { lv_c2x },{ lv_c2y } { lv_x2 },{ lv_y2 }" | &&
-             |fill="none" stroke="{ temp27 }" stroke-opacity="0.6" | &&
+             |fill="none" stroke="{ temp29 }" stroke-opacity="0.6" | &&
              |stroke-width="{ lv_w }" marker-end="url(#z2ui5ckArrow)"/>| &&
              |<text x="{ lv_lx }" y="{ lv_ly }" text-anchor="middle" fill="currentColor" | &&
              |paint-order="stroke" stroke="var(--sapBackgroundColor, #fff)" stroke-width="3">{ is_edge-count }</text></g>|.
@@ -500,8 +501,8 @@ DATA lt_rows TYPE temp2.
     DATA lt_node TYPE /z2ui5/cl_cockpit_chart=>ty_t_node.
     DATA ls_node LIKE LINE OF lt_node.
     DATA ls_count LIKE LINE OF lt_edge.
-      FIELD-SYMBOLS <temp28> LIKE LINE OF lt_node.
-      DATA temp29 LIKE sy-tabix.
+      FIELD-SYMBOLS <temp30> LIKE LINE OF lt_node.
+      DATA temp31 LIKE sy-tabix.
       FIELD-SYMBOLS <temp5> LIKE LINE OF lt_node.
       DATA temp6 LIKE sy-tabix.
     DATA lv_max TYPE /z2ui5/cl_cockpit_chart=>ty_s_edge-count.
@@ -518,7 +519,7 @@ DATA lt_rows TYPE temp2.
       DATA lv_this TYPE i.
       DATA lv_end TYPE abap_bool.
       DATA temp2 TYPE xsdboolean.
-      DATA temp30 TYPE string.
+      DATA temp32 TYPE string.
       DATA temp13 TYPE string.
       DATA temp1 TYPE string.
 
@@ -536,9 +537,9 @@ DATA lt_rows TYPE temp2.
                         val2 = ls_node-y + c_node_h + 16 ).
     ENDLOOP.
     LOOP AT lt_edge INTO ls_count.
-      temp29 = sy-tabix.
-      READ TABLE lt_node WITH KEY name = ls_count-target ASSIGNING <temp28>.
-      sy-tabix = temp29.
+      temp31 = sy-tabix.
+      READ TABLE lt_node WITH KEY name = ls_count-target ASSIGNING <temp30>.
+      sy-tabix = temp31.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
@@ -548,7 +549,7 @@ DATA lt_rows TYPE temp2.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
-      IF <temp28>-level <> <temp5>-level + 1.
+      IF <temp30>-level <> <temp5>-level + 1.
         lv_lanes = lv_lanes + 1.
       ENDIF.
     ENDLOOP.
@@ -598,9 +599,9 @@ DATA lt_rows TYPE temp2.
       temp2 = boolc( ls_node-name CP `(*` ).
       lv_end = temp2.
       IF lv_end = abap_true.
-        temp30 = `transparent`.
+        temp32 = `transparent`.
       ELSE.
-        temp30 = `#257de01f`.
+        temp32 = `#257de01f`.
       ENDIF.
       IF ls_node-name CP `*error*`.
         temp13 = cs_color-critical.
@@ -614,7 +615,7 @@ DATA lt_rows TYPE temp2.
       ENDIF.
       result = |{ result }<g><title>{ esc( ls_node-name ) }</title>| &&
                |<rect x="{ ls_node-x }" y="{ ls_node-y }" width="{ c_node_w }" height="{ c_node_h }" rx="6" | &&
-               |fill="{ temp30 }" | &&
+               |fill="{ temp32 }" | &&
                |stroke="{ temp13 }" | &&
                |stroke-width="1.5"{ temp1 }/>| &&
                |<text x="{ ls_node-x + c_node_w DIV 2 }" y="{ ls_node-y + 19 }" text-anchor="middle" | &&

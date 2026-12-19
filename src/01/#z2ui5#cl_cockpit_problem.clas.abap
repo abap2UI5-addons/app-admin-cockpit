@@ -627,7 +627,6 @@ DATA lt_range TYPE temp6.
   ENDMETHOD.
 
   METHOD to_problem.
-    DATA temp2 TYPE /z2ui5/cl_cockpit_problem=>ty_s_problem-changed.
 
     CLEAR result.
     result-id = is_row-id.
@@ -641,12 +640,7 @@ DATA lt_range TYPE temp6.
     result-state = is_row-prb_state.
     result-kind = is_row-prb_kind.
     result-assigned = is_row-assigned.
-    IF is_row-changed_at IS NOT INITIAL.
-      temp2 = /z2ui5/cl_cockpit_setup=>ts_text( is_row-changed_at ).
-    ELSE.
-      CLEAR temp2.
-    ENDIF.
-    result-changed = temp2.
+    result-changed = /z2ui5/cl_cockpit_setup=>ts_text( is_row-changed_at ).
     result-changed_by = is_row-changed_by.
     result-ticket = is_row-ticket.
     result-unread_user = is_row-unread_user.

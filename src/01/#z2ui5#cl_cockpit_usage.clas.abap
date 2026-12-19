@@ -84,7 +84,8 @@ CLASS /z2ui5/cl_cockpit_usage DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE ty_t_day.
 
-    "! An error share as text and its state: Error from 5 %, else None.
+    "! An error share as text and its state: Error from 5 %, Warning below
+    "! it with at least one error, else None.
     CLASS-METHODS rate
       IMPORTING
         errors TYPE i

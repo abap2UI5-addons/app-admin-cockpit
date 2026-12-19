@@ -69,12 +69,8 @@ CLASS /z2ui5/cl_cockpit_draft DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING
         VALUE(result)  TYPE ty_s_info.
 
-    "! Reads the serialized state of up to max_rows drafts and reports size
-    "! per app. The app is taken from the serialized object graph - an
-    "! estimate, see z2ui5_cl_cockpit_session=&gt;app_of. Reads every owner's
-    "! drafts, reports sizes and class names only, never content.
     "! The size of the draft table and whether its cleanup keeps up - one
-    "! COUNT and MIN over the table instead of the five statements of
+    "! COUNT and MIN over the table instead of the three statements of
     "! get_info( ): the draft table has no index but its key, so every
     "! statement over it is a scan, and on a big table a scan takes long.
     "! Fills rows, oldest, expiry_hours, cutoff and check_backlog;
@@ -91,6 +87,10 @@ CLASS /z2ui5/cl_cockpit_draft DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING
         VALUE(result)  TYPE ty_s_info.
 
+    "! Reads the serialized state of up to max_rows drafts and reports size
+    "! per app. The app is taken from the serialized object graph - an
+    "! estimate, see z2ui5_cl_cockpit_session=&gt;app_of. Reads every owner's
+    "! drafts, reports sizes and class names only, never content.
     CLASS-METHODS analyze
       IMPORTING
         max_rows      TYPE i DEFAULT 20000
@@ -109,8 +109,6 @@ CLASS /z2ui5/cl_cockpit_draft DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RAISING
         cx_static_check.
 
-    "! The draft expiry in hours, as the framework computes it (default 4,
-    "! or what the user exit sets).
     "! A copy of a draft that belongs to uname - to take a session over: the
     "! copy is a draft of its own with a new id, the state of the original,
     "! no link back to the steps and the apps of the other user (those stay
@@ -125,6 +123,8 @@ CLASS /z2ui5/cl_cockpit_draft DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RAISING
         cx_static_check.
 
+    "! The draft expiry in hours, as the framework computes it (default 4,
+    "! or what the user exit sets).
     CLASS-METHODS get_expiry_hours
       RETURNING
         VALUE(result) TYPE i.

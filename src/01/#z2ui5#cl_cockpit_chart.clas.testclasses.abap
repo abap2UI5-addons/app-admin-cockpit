@@ -6,6 +6,7 @@ CLASS ltcl_chart DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SHORT
     METHODS escaped FOR TESTING.
     METHODS bars_scaled FOR TESTING.
     METHODS bars_empty FOR TESTING.
+    METHODS bars_label_cut FOR TESTING.
     METHODS columns_drawn FOR TESTING.
     METHODS levels FOR TESTING.
     METHODS graph_drawn FOR TESTING.
@@ -57,22 +58,38 @@ CLASS ltcl_chart IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD columns_drawn.
+  METHOD bars_label_cut.
 
+    " the label column takes 26 characters - a longer label ends in "..."
     DATA temp5 TYPE /z2ui5/cl_cockpit_chart=>ty_t_bar.
     DATA temp6 LIKE LINE OF temp5.
     DATA lv_svg TYPE string.
     CLEAR temp5.
-    temp6-label = `12-01`.
-    temp6-value = 4.
+    temp6-label = `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123`.
+    temp6-value = 1.
     INSERT temp6 INTO TABLE temp5.
-    temp6-label = `12-02`.
-    temp6-value = 0.
-    INSERT temp6 INTO TABLE temp5.
-    temp6-label = `12-03`.
-    temp6-value = 8.
-    INSERT temp6 INTO TABLE temp5.
-    lv_svg = /z2ui5/cl_cockpit_chart=>columns( temp5 ).
+    lv_svg = /z2ui5/cl_cockpit_chart=>bars( temp5 ).
+    cl_abap_unit_assert=>assert_char_cp( exp = `*>ABCDEFGHIJKLMNOPQRSTUVW...</text>*`
+                                         act = lv_svg ).
+
+  ENDMETHOD.
+
+  METHOD columns_drawn.
+
+    DATA temp7 TYPE /z2ui5/cl_cockpit_chart=>ty_t_bar.
+    DATA temp8 LIKE LINE OF temp7.
+    DATA lv_svg TYPE string.
+    CLEAR temp7.
+    temp8-label = `12-01`.
+    temp8-value = 4.
+    INSERT temp8 INTO TABLE temp7.
+    temp8-label = `12-02`.
+    temp8-value = 0.
+    INSERT temp8 INTO TABLE temp7.
+    temp8-label = `12-03`.
+    temp8-value = 8.
+    INSERT temp8 INTO TABLE temp7.
+    lv_svg = /z2ui5/cl_cockpit_chart=>columns( temp7 ).
     cl_abap_unit_assert=>assert_char_cp( exp = `*<title>12-03: 8</title>*`
                                          act = lv_svg ).
     cl_abap_unit_assert=>assert_char_cp( exp = `*</svg>`
@@ -82,62 +99,62 @@ CLASS ltcl_chart IMPLEMENTATION.
 
   METHOD levels.
 
-    DATA temp7 TYPE /z2ui5/cl_cockpit_chart=>ty_t_edge.
-    DATA temp8 LIKE LINE OF temp7.
+    DATA temp9 TYPE /z2ui5/cl_cockpit_chart=>ty_t_edge.
+    DATA temp10 LIKE LINE OF temp9.
     DATA lt_level TYPE /z2ui5/cl_cockpit_setup=>ty_t_names.
-    DATA temp9 TYPE /z2ui5/cl_cockpit_setup=>ty_t_names.
-    CLEAR temp7.
-    temp8-source = `(start)`.
-    temp8-target = `ZMENU`.
-    temp8-count = 5.
-    INSERT temp8 INTO TABLE temp7.
-    temp8-source = `ZMENU`.
-    temp8-target = `ZPICK`.
-    temp8-count = 3.
-    INSERT temp8 INTO TABLE temp7.
-    temp8-source = `ZPICK`.
-    temp8-target = `ZMENU`.
-    temp8-count = 2.
-    INSERT temp8 INTO TABLE temp7.
-    temp8-source = `ZPICK`.
-    temp8-target = `(end)`.
-    temp8-count = 1.
-    INSERT temp8 INTO TABLE temp7.
-    temp8-source = `ZOLD`.
-    temp8-target = `ZPICK`.
-    temp8-count = 1.
-    INSERT temp8 INTO TABLE temp7.
-    lt_level = /z2ui5/cl_cockpit_chart=>levels_of( temp7 ).
+    DATA temp11 TYPE /z2ui5/cl_cockpit_setup=>ty_t_names.
     CLEAR temp9.
-    INSERT `(end)=3` INTO TABLE temp9.
-    INSERT `(start)=0` INTO TABLE temp9.
-    INSERT `ZMENU=1` INTO TABLE temp9.
-    INSERT `ZOLD=1` INTO TABLE temp9.
-    INSERT `ZPICK=2` INTO TABLE temp9.
-    cl_abap_unit_assert=>assert_equals( exp = temp9
+    temp10-source = `(start)`.
+    temp10-target = `ZMENU`.
+    temp10-count = 5.
+    INSERT temp10 INTO TABLE temp9.
+    temp10-source = `ZMENU`.
+    temp10-target = `ZPICK`.
+    temp10-count = 3.
+    INSERT temp10 INTO TABLE temp9.
+    temp10-source = `ZPICK`.
+    temp10-target = `ZMENU`.
+    temp10-count = 2.
+    INSERT temp10 INTO TABLE temp9.
+    temp10-source = `ZPICK`.
+    temp10-target = `(end)`.
+    temp10-count = 1.
+    INSERT temp10 INTO TABLE temp9.
+    temp10-source = `ZOLD`.
+    temp10-target = `ZPICK`.
+    temp10-count = 1.
+    INSERT temp10 INTO TABLE temp9.
+    lt_level = /z2ui5/cl_cockpit_chart=>levels_of( temp9 ).
+    CLEAR temp11.
+    INSERT `(end)=3` INTO TABLE temp11.
+    INSERT `(start)=0` INTO TABLE temp11.
+    INSERT `ZMENU=1` INTO TABLE temp11.
+    INSERT `ZOLD=1` INTO TABLE temp11.
+    INSERT `ZPICK=2` INTO TABLE temp11.
+    cl_abap_unit_assert=>assert_equals( exp = temp11
                                         act = lt_level ).
 
   ENDMETHOD.
 
   METHOD graph_drawn.
 
-    DATA temp11 TYPE /z2ui5/cl_cockpit_chart=>ty_t_edge.
-    DATA temp12 LIKE LINE OF temp11.
+    DATA temp13 TYPE /z2ui5/cl_cockpit_chart=>ty_t_edge.
+    DATA temp14 LIKE LINE OF temp13.
     DATA lv_svg TYPE string.
-    CLEAR temp11.
-    temp12-source = `(start)`.
-    temp12-target = `ZMENU`.
-    temp12-count = 5.
-    INSERT temp12 INTO TABLE temp11.
-    temp12-source = `ZMENU`.
-    temp12-target = `ZPICK`.
-    temp12-count = 3.
-    INSERT temp12 INTO TABLE temp11.
-    temp12-source = `ZPICK`.
-    temp12-target = `ZMENU`.
-    temp12-count = 2.
-    INSERT temp12 INTO TABLE temp11.
-    lv_svg = /z2ui5/cl_cockpit_chart=>flow_graph( temp11 ).
+    CLEAR temp13.
+    temp14-source = `(start)`.
+    temp14-target = `ZMENU`.
+    temp14-count = 5.
+    INSERT temp14 INTO TABLE temp13.
+    temp14-source = `ZMENU`.
+    temp14-target = `ZPICK`.
+    temp14-count = 3.
+    INSERT temp14 INTO TABLE temp13.
+    temp14-source = `ZPICK`.
+    temp14-target = `ZMENU`.
+    temp14-count = 2.
+    INSERT temp14 INTO TABLE temp13.
+    lv_svg = /z2ui5/cl_cockpit_chart=>flow_graph( temp13 ).
     cl_abap_unit_assert=>assert_char_cp( exp = `*<title>ZMENU to ZPICK: 3</title>*`
                                          act = lv_svg ).
     cl_abap_unit_assert=>assert_char_cp( exp = `*<title>ZPICK</title>*`

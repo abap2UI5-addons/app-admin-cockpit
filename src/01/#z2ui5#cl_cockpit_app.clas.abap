@@ -2800,7 +2800,7 @@ CLASS /z2ui5/cl_cockpit_app IMPLEMENTATION.
                 )->a( n = `type`    v = `Number`
                 )->a( n = `enabled` v = client->_bind( s_head-can_change )
             )->tag( `Label`
-                )->a( n = `text` v = `Retention log, users, activity (days)`
+                )->a( n = `text` v = `Retention log, users (days)`
             )->tag( `Input`
                 )->a( n = `value`   v = client->_bind( s_set-retention_days )
                 )->a( n = `type`    v = `Number`

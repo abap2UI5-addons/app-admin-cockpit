@@ -37,7 +37,8 @@ CLASS /z2ui5/cl_cockpit_setup DEFINITION PUBLIC FINAL CREATE PUBLIC.
         " a roundtrip at or above this many milliseconds is slow and lands
         " in the raw log with its phase breakdown
         slow_ms            TYPE i,
-        " raw log, user rows and live activity are deleted after this many days
+        " raw log and user rows are deleted after this many days (the live
+        " activity after a day, z2ui5_cl_cockpit_job=>purge_own)
         retention_days     TYPE i,
         " the hourly aggregates are deleted after this many days
         agg_retention_days TYPE i,
