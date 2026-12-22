@@ -1,5 +1,11 @@
 # admin-cockpit
 
+**[Open the browser demo](https://abap2ui5-addons.github.io/app-admin-cockpit/)** · No SAP login required.
+
+Open **Apps** to compare the activity of two sample apps. Select **ZDEMO_DELIVERIES** to inspect its events. The demo records 24 synthetic roundtrips, including one error. The administrator role applies only to the temporary database.
+
+Use sample data only. Reload the page to reset the demo. [How the demo works](web/README.md)
+
 [![abap2UI5-addons](https://img.shields.io/badge/abap2UI5--addons-app-1873b4)](https://github.com/abap2UI5-addons)
 [![ABAP](https://img.shields.io/badge/ABAP-Cloud%20%7C%20Standard%20%E2%89%A5%207.50%20%7C%207.02-blue)](#installation)
 [![abap2UI5](https://img.shields.io/badge/requires-abap2UI5-blue)](https://github.com/abap2UI5/abap2UI5)
