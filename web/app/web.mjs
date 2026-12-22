@@ -10,7 +10,13 @@ import pins from "../pins.json";
 }
 
 // Keep the backend and its transient SQLite database in this tab.
-await initializeABAP().then(() => abap.Classes["Z2UI5_CL_DEMO_DATA"].seed()).catch(error => {
+await initializeABAP().then(async () => {
+  // A standalone SQLite database has no SAP repository or customer exits.
+  // The actual cockpit still claims and checks its local administrator.
+  abap.Classes.Z2UI5_CL_COCKPIT_INST.read_implementers = async () =>
+    abap.types.TableFactory.construct(new abap.types.String(), {withHeader: false, keyType: "DEFAULT"});
+  await abap.Classes.Z2UI5_CL_DEMO_DATA.seed();
+}).catch(error => {
   document.body.textContent = "Could not initialize ABAP: " + error.message;
   throw error;
 });
