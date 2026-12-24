@@ -42,6 +42,13 @@ Good for:
 - **Privacy by default** - no user names unless you switch them on (see
   [Privacy and the works council](#privacy-and-the-works-council)).
 
+## Addon inventory
+
+Installation & Security checks marker classes at runtime. It includes the
+UI Toolkit, Basis Tools and Interface Monitor. A Basis Tools installation
+also appears in the developer-tools review. Detection confirms that a class
+can load. Check the installed revision in abapGit before upgrading.
+
 ## Installation
 
 **Requirements**
