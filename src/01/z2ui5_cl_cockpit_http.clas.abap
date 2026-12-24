@@ -20,7 +20,7 @@ CLASS z2ui5_cl_cockpit_http DEFINITION PUBLIC FINAL CREATE PUBLIC.
         name  TYPE string,
         value TYPE string,
       END OF ty_s_header.
-    TYPES ty_t_header TYPE STANDARD TABLE OF ty_s_header WITH EMPTY KEY.
+    TYPES ty_t_header TYPE STANDARD TABLE OF ty_s_header WITH DEFAULT KEY.
 
     TYPES:
       BEGIN OF ty_s_request,
@@ -134,6 +134,7 @@ ENDCLASS.
 CLASS z2ui5_cl_cockpit_http IMPLEMENTATION.
 
   METHOD send.
+        DATA lx TYPE REF TO cx_root.
 
     result-error = request_error( is_req ).
     IF result-error IS NOT INITIAL.
@@ -145,7 +146,7 @@ CLASS z2ui5_cl_cockpit_http IMPLEMENTATION.
         ELSE.
           result = send_std( is_req ).
         ENDIF.
-      CATCH cx_root INTO DATA(lx).
+      CATCH cx_root INTO lx.
         result-error = lx->get_text( ).
     ENDTRY.
     " a status of 0 is no answer - never hand it over without a reason
@@ -171,7 +172,8 @@ CLASS z2ui5_cl_cockpit_http IMPLEMENTATION.
 
     " copied first - a caller passing sy-subrc itself would see SPLIT
     " change it
-    DATA(lv_index) = subrc.
+    DATA lv_index LIKE subrc.
+    lv_index = subrc.
     IF lv_index = 0.
       RETURN.
     ENDIF.
@@ -190,6 +192,7 @@ CLASS z2ui5_cl_cockpit_http IMPLEMENTATION.
     DATA lv_destination TYPE c LENGTH 32.
     FIELD-SYMBOLS <lo_client> TYPE any.
     FIELD-SYMBOLS <lv_popup> TYPE any.
+        DATA lx TYPE REF TO cx_root.
 
     " CREATE_BY_DESTINATION exports a REF TO IF_HTTP_CLIENT, and a dynamic
     " call wants an actual parameter of exactly that type
@@ -232,7 +235,7 @@ CLASS z2ui5_cl_cockpit_http IMPLEMENTATION.
         ENDIF.
         result = exchange_std( io_client = lo_client
                                is_req    = is_req ).
-      CATCH cx_root INTO DATA(lx).
+      CATCH cx_root INTO lx.
         result-error = lx->get_text( ).
     ENDTRY.
 
@@ -253,6 +256,8 @@ CLASS z2ui5_cl_cockpit_http IMPLEMENTATION.
     DATA lo_response TYPE REF TO object.
     DATA lv_message TYPE string.
     FIELD-SYMBOLS <lo_any> TYPE any.
+    DATA ls_header LIKE LINE OF is_req-t_header.
+    DATA lv_method TYPE string.
 
     ASSIGN io_client->(`REQUEST`) TO <lo_any>.
     IF <lo_any> IS NOT ASSIGNED.
@@ -269,13 +274,13 @@ CLASS z2ui5_cl_cockpit_http IMPLEMENTATION.
           name  = `~request_uri`
           value = is_req-path.
     ENDIF.
-    LOOP AT is_req-t_header INTO DATA(ls_header).
+    LOOP AT is_req-t_header INTO ls_header.
       CALL METHOD lo_request->(`SET_HEADER_FIELD`)
         EXPORTING
           name  = ls_header-name
           value = ls_header-value.
     ENDLOOP.
-    DATA(lv_method) = to_upper( is_req-method ).
+    lv_method = to_upper( is_req-method ).
     CALL METHOD lo_request->(`SET_METHOD`)
       EXPORTING
         method = lv_method.
@@ -338,9 +343,11 @@ CLASS z2ui5_cl_cockpit_http IMPLEMENTATION.
   METHOD send_cloud.
 
     DATA lo_client TYPE REF TO object.
+        DATA lo_destination TYPE REF TO object.
+        DATA lx TYPE REF TO cx_root.
 
     TRY.
-        DATA(lo_destination) = destination_cloud( is_req-destination ).
+        lo_destination = destination_cloud( is_req-destination ).
         IF lo_destination IS NOT BOUND.
           result-error = |No BTP destination service on this release - name the communication | &&
                          |arrangement as SCENARIO/SERVICE_ID ({ is_req-destination })|.
@@ -353,7 +360,7 @@ CLASS z2ui5_cl_cockpit_http IMPLEMENTATION.
           result = exchange_cloud( io_client = lo_client
                                    is_req    = is_req ).
         ENDIF.
-      CATCH cx_root INTO DATA(lx).
+      CATCH cx_root INTO lx.
         result-error = lx->get_text( ).
     ENDTRY.
 
@@ -410,7 +417,10 @@ CLASS z2ui5_cl_cockpit_http IMPLEMENTATION.
 
     " the method is the constant IF_WEB_HTTP_CLIENT=>POST (GET, ...) - its
     " type cannot be named on a release without the interface
-    DATA(lv_method) = to_upper( is_req-method ).
+    DATA lv_method TYPE string.
+    DATA ls_header LIKE LINE OF is_req-t_header.
+        DATA lx TYPE REF TO cx_root.
+    lv_method = to_upper( is_req-method ).
     ASSIGN (c_cloud_intf)=>(lv_method) TO <lv_method>.
     IF <lv_method> IS NOT ASSIGNED.
       result-error = |{ is_req-method } is no HTTP method of { c_cloud_intf }|.
@@ -427,7 +437,7 @@ CLASS z2ui5_cl_cockpit_http IMPLEMENTATION.
         EXPORTING
           i_uri_path = is_req-path.
     ENDIF.
-    LOOP AT is_req-t_header INTO DATA(ls_header).
+    LOOP AT is_req-t_header INTO ls_header.
       CALL METHOD lo_request->(`IF_WEB_HTTP_REQUEST~SET_HEADER_FIELD`)
         EXPORTING
           i_name  = ls_header-name
@@ -452,7 +462,7 @@ CLASS z2ui5_cl_cockpit_http IMPLEMENTATION.
             RECEIVING
               r_response = lo_response.
         ENDIF.
-      CATCH cx_root INTO DATA(lx).
+      CATCH cx_root INTO lx.
         result-error = |HTTP communication error - { lx->get_text( ) }|.
         RETURN.
     ENDTRY.
