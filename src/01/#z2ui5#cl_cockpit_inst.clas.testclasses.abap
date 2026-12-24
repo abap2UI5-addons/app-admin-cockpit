@@ -9,6 +9,7 @@ CLASS ltcl_checks DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SHOR
 
     METHODS setup.
 
+    METHODS current_addons FOR TESTING.
     METHODS secure_config_is_green FOR TESTING.
     METHODS csrf_off FOR TESTING.
     METHODS error_details_shown FOR TESTING.
@@ -68,6 +69,16 @@ CLASS ltcl_checks IMPLEMENTATION.
     ENDIF.
     result = VALUE #( lt_check[ id = id ] OPTIONAL ). "#EC CI_SORTSEQ
 
+  ENDMETHOD.
+
+  METHOD current_addons.
+    DATA(lt_addons) = /z2ui5/cl_cockpit_inst=>get_addons( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_addons[ name = `ui-toolkit` ] ) ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_addons[ name = `app-interface-monitor` ] ) ) ).
+    cl_abap_unit_assert=>assert_equals( act = lt_addons[ name = `app-basis-tools` ]-kind
+                                        exp = `developer tool` ).
+    cl_abap_unit_assert=>assert_equals( act = lt_addons[ name = `headless-frontend` ]-url
+                                        exp = `https://github.com/abap2UI5/headless-frontend` ).
   ENDMETHOD.
 
   METHOD secure_config_is_green.

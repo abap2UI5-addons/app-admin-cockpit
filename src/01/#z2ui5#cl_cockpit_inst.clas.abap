@@ -651,10 +651,13 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
 
     result = VALUE #(
       " the markers without the prefix - obj_name( ) puts it in front below
+      ( name = `ui-toolkit`               marker = `CL_UTK_POP_CONFIRM`       kind = `library` )
+      ( name = `app-basis-tools`          marker = `CL_ASC_APP_START`         kind = `developer tool` )
+      ( name = `app-interface-monitor`    marker = `CL_IFM_APP`               kind = `application` )
       ( name = `popups`                   marker = `CL_POPUP_CONTEXT`         kind = `library` )
       ( name = `layout-management`        marker = `CL_LAYO_MANAGER`          kind = `library` )
       ( name = `range-filter`             marker = `CL_SEL_MULTISEL`          kind = `library` )
-      ( name = `abap-cloud-gui`           marker = `CL_CGUI_CONTEXT`          kind = `library` )
+      ( name = `abap-cloud-gui`           marker = `CL_CGUI_REPORT`          kind = `library` )
       ( name = `custom-controls`          marker = `CL_CCI`                   kind = `library` )
       ( name = `customer-frontend-extension` marker = `CL_CCC`                   kind = `library` )
       ( name = `lock-manager`             marker = `CL_LOCK_MANAGER`          kind = `library` )
@@ -664,9 +667,9 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       ( name = `launchpad-kpi`            marker = `CL_LP_KPI_HELLO_WORLD`    kind = `library` )
       ( name = `headless-frontend`        marker = `CL_FRONTEND_SIM`          kind = `test tool` )
       ( name = `mcp-app-endpoint`         marker = `CL_AGENT_SETTINGS`        kind = `agent endpoint` )
-      ( name = `http-connector`           marker = `CL_HTTP_CON_HANDLER`      kind = `connector` )
-      ( name = `rfc-connector`            marker = `CL_RFC_CONNECTOR_HANDLER` kind = `connector` )
-      ( name = `sql-console`              marker = `CL_SQL_APP_01`            kind = `developer tool`
+      ( name = `connector-http`           marker = `CL_HTTP_CON_HANDLER`      kind = `connector` )
+      ( name = `connector-rfc`            marker = `CL_RFC_HANDLER`           kind = `connector` )
+      ( name = `app-sql-console`          marker = `CL_SQL_APP_01`            kind = `developer tool`
         marker_old = `SQL_CL_APP_01` )
       ( name = `se16n`                    marker = `CL_SE16_CONTEXT`          kind = `developer tool` )
       ( name = `table-maintenance`        marker = `CL_TM_001`                kind = `developer tool` )
@@ -683,6 +686,9 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       <addon>-url = |https://github.com/abap2UI5-addons/{ segment( val   = <addon>-name
                                                                     index = 1
                                                                     sep   = ` ` ) }|.
+      IF <addon>-name = `headless-frontend`.
+        <addon>-url = `https://github.com/abap2UI5/headless-frontend`.
+      ENDIF.
       describe( EXPORTING name  = <addon>-marker
                 IMPORTING found = <addon>-installed
                           error = lv_error ).
