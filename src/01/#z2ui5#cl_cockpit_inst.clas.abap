@@ -254,18 +254,18 @@ ENDCLASS.
 CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
 
   METHOD get_install.
-    DATA temp12 TYPE /z2ui5/cl_cockpit_inst=>ty_s_install-platform.
+    DATA temp16 TYPE /z2ui5/cl_cockpit_inst=>ty_s_install-platform.
         DATA ls_get TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
         DATA ls_header LIKE LINE OF ls_get-t_security_header.
         DATA lx TYPE REF TO cx_root.
 
     result-version  = /z2ui5/if_app=>version.
     IF check_cloud( ) = abap_true.
-      temp12 = `ABAP Cloud`.
+      temp16 = `ABAP Cloud`.
     ELSE.
-      temp12 = `Standard ABAP`.
+      temp16 = `Standard ABAP`.
     ENDIF.
-    result-platform = temp12.
+    result-platform = temp16.
     result-user_exit = get_user_exit_class( ).
     IF result-user_exit IS INITIAL.
       result-user_exit = `(none - framework defaults)`.
@@ -324,18 +324,18 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
 
   METHOD check_icon.
 
-    DATA temp13 TYPE string.
+    DATA temp17 TYPE string.
     CASE status.
       WHEN cs_status-ok.
-        temp13 = `sap-icon://status-positive`.
+        temp17 = `sap-icon://status-positive`.
       WHEN cs_status-warn.
-        temp13 = `sap-icon://status-critical`.
+        temp17 = `sap-icon://status-critical`.
       WHEN cs_status-error.
-        temp13 = `sap-icon://status-negative`.
+        temp17 = `sap-icon://status-negative`.
       WHEN OTHERS.
-        temp13 = `sap-icon://hint`.
+        temp17 = `sap-icon://hint`.
     ENDCASE.
-    result = temp13.
+    result = temp17.
 
   ENDMETHOD.
 
@@ -412,44 +412,44 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
     DATA lv_missing TYPE string.
     DATA ls_get LIKE is_get.
     DATA ls_post LIKE is_post.
-    DATA temp14 TYPE string.
+    DATA temp18 TYPE string.
     DATA temp1 TYPE string.
-    DATA temp15 TYPE string.
+    DATA temp19 TYPE string.
     DATA temp2 TYPE string.
-    DATA temp16 TYPE string.
+    DATA temp20 TYPE string.
     DATA temp3 TYPE string.
     DATA lv_csp LIKE ls_get-content_security_policy.
     DATA lv_csp_header TYPE string.
-      DATA temp17 TYPE string_table.
-      DATA lt_policy LIKE temp17.
+      DATA temp21 TYPE string_table.
+      DATA lt_policy LIKE temp21.
       DATA lv_eval LIKE abap_true.
       DATA lv_inline LIKE abap_true.
       DATA lv_wild LIKE abap_true.
       DATA lv_policy LIKE LINE OF lt_policy.
         DATA lv_script TYPE string.
-      DATA temp19 TYPE string.
+      DATA temp23 TYPE string.
       DATA temp4 TYPE string.
-      DATA temp20 TYPE string.
+      DATA temp24 TYPE string.
       DATA temp5 TYPE string.
-      DATA temp21 TYPE string.
+      DATA temp25 TYPE string.
       DATA temp6 TYPE string.
-    DATA temp22 TYPE /z2ui5/cl_cockpit_setup=>ty_t_names.
-    DATA lt_expected LIKE temp22.
+    DATA temp26 TYPE /z2ui5/cl_cockpit_setup=>ty_t_names.
+    DATA lt_expected LIKE temp26.
     DATA lv_expected LIKE LINE OF lt_expected.
-    DATA temp24 TYPE string.
+    DATA temp28 TYPE string.
     DATA temp7 TYPE string.
     DATA lv_hsts TYPE string.
-    DATA temp25 TYPE string.
+    DATA temp29 TYPE string.
     DATA temp8 TYPE string.
     DATA lv_src TYPE string.
     DATA lv_cdn TYPE abap_bool.
     DATA temp13 TYPE xsdboolean.
-    DATA temp26 TYPE string.
+    DATA temp30 TYPE string.
     DATA temp9 TYPE string.
     DATA temp11 TYPE string.
-    DATA temp27 TYPE string.
+    DATA temp31 TYPE string.
     DATA lv_keep TYPE i.
-    DATA temp28 TYPE string.
+    DATA temp32 TYPE string.
     DATA temp10 TYPE string.
     DATA temp12 TYPE string.
     FIELD-SYMBOLS <check> LIKE LINE OF result.
@@ -457,9 +457,9 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
     ls_post = is_post.
 
     IF ls_post-check_csrf_active = abap_true.
-      temp14 = cs_status-ok.
+      temp18 = cs_status-ok.
     ELSE.
-      temp14 = cs_status-error.
+      temp18 = cs_status-error.
     ENDIF.
     IF ls_post-check_csrf_active = abap_true.
       temp1 = `on`.
@@ -467,7 +467,7 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       temp1 = `off`.
     ENDIF.
     add_check( EXPORTING id     = `CSRF`
-                         status = temp14
+                         status = temp18
                          title  = `CSRF origin check`
                          value  = temp1
                          text   = `A state-changing POST whose Origin/Referer names another site is rejected ` &&
@@ -477,9 +477,9 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
                CHANGING  checks = result ).
 
     IF ls_post-check_trust_forwarded_host = abap_true.
-      temp15 = cs_status-info.
+      temp19 = cs_status-info.
     ELSE.
-      temp15 = cs_status-ok.
+      temp19 = cs_status-ok.
     ENDIF.
     IF ls_post-check_trust_forwarded_host = abap_true.
       temp2 = `yes`.
@@ -487,7 +487,7 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       temp2 = `no`.
     ENDIF.
     add_check( EXPORTING id     = `FORWARDED_HOST`
-                         status = temp15
+                         status = temp19
                          title  = `X-Forwarded-Host trusted by the CSRF check`
                          value  = temp2
                          text   = `Right behind a web dispatcher or reverse proxy that sets the header. ` &&
@@ -497,9 +497,9 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
                CHANGING  checks = result ).
 
     IF ls_post-check_hide_error_details = abap_true.
-      temp16 = cs_status-ok.
+      temp20 = cs_status-ok.
     ELSE.
-      temp16 = cs_status-warn.
+      temp20 = cs_status-warn.
     ENDIF.
     IF ls_post-check_hide_error_details = abap_true.
       temp3 = `hidden`.
@@ -507,7 +507,7 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       temp3 = `shown`.
     ENDIF.
     add_check( EXPORTING id     = `ERROR_DETAILS`
-                         status = temp16
+                         status = temp20
                          title  = `Error details hidden from the browser`
                          value  = temp3
                          text   = `Without it, framework errors answer with the raw exception chain - ` &&
@@ -532,10 +532,10 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       " a page with two policies (meta tag and header) runs a script only
       " when both allow it; a policy without script-src and default-src
       " allows every script
-      CLEAR temp17.
-      INSERT lv_csp INTO TABLE temp17.
-      INSERT lv_csp_header INTO TABLE temp17.
-      lt_policy = temp17.
+      CLEAR temp21.
+      INSERT lv_csp INTO TABLE temp21.
+      INSERT lv_csp_header INTO TABLE temp21.
+      lt_policy = temp21.
       lv_eval = abap_true.
       lv_inline = abap_true.
       lv_wild = abap_true.
@@ -565,9 +565,9 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       ENDLOOP.
 
       IF lv_eval = abap_true.
-        temp19 = cs_status-warn.
+        temp23 = cs_status-warn.
       ELSE.
-        temp19 = cs_status-ok.
+        temp23 = cs_status-ok.
       ENDIF.
       IF lv_eval = abap_true.
         temp4 = `allows 'unsafe-eval'`.
@@ -575,7 +575,7 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
         temp4 = `ok`.
       ENDIF.
       add_check( EXPORTING id     = `CSP_EVAL`
-                           status = temp19
+                           status = temp23
                            title  = `CSP without 'unsafe-eval'`
                            value  = temp4
                            text   = `'unsafe-eval' lets strings become code. Only UI5 1.71-1.82 popups with ` &&
@@ -585,9 +585,9 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
                  CHANGING  checks = result ).
 
       IF lv_inline = abap_true.
-        temp20 = cs_status-error.
+        temp24 = cs_status-error.
       ELSE.
-        temp20 = cs_status-ok.
+        temp24 = cs_status-ok.
       ENDIF.
       IF lv_inline = abap_true.
         temp5 = `allows 'unsafe-inline'`.
@@ -595,7 +595,7 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
         temp5 = `ok`.
       ENDIF.
       add_check( EXPORTING id     = `CSP_INLINE`
-                           status = temp20
+                           status = temp24
                            title  = `CSP without 'unsafe-inline' for scripts`
                            value  = temp5
                            text   = `With 'unsafe-inline' in script-src every injected inline script runs; ` &&
@@ -605,9 +605,9 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
                  CHANGING  checks = result ).
 
       IF lv_wild = abap_true.
-        temp21 = cs_status-warn.
+        temp25 = cs_status-warn.
       ELSE.
-        temp21 = cs_status-ok.
+        temp25 = cs_status-ok.
       ENDIF.
       IF lv_wild = abap_true.
         temp6 = `wildcard or general-purpose CDN`.
@@ -615,7 +615,7 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
         temp6 = `ok`.
       ENDIF.
       add_check( EXPORTING id     = `CSP_HOSTS`
-                           status = temp21
+                           status = temp25
                            title  = `Script hosts limited`
                            value  = temp6
                            text   = `Every allowed script host is a host whose compromise is script execution ` &&
@@ -624,12 +624,12 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
                  CHANGING  checks = result ).
     ENDIF.
 
-    CLEAR temp22.
-    INSERT `x-content-type-options` INTO TABLE temp22.
-    INSERT `x-frame-options` INTO TABLE temp22.
-    INSERT `referrer-policy` INTO TABLE temp22.
-    INSERT `permissions-policy` INTO TABLE temp22.
-    lt_expected = temp22.
+    CLEAR temp26.
+    INSERT `x-content-type-options` INTO TABLE temp26.
+    INSERT `x-frame-options` INTO TABLE temp26.
+    INSERT `referrer-policy` INTO TABLE temp26.
+    INSERT `permissions-policy` INTO TABLE temp26.
+    lt_expected = temp26.
     LOOP AT lt_expected INTO lv_expected.
       IF header_value( headers = ls_get-t_security_header
                        name    = lv_expected ) IS INITIAL.
@@ -637,9 +637,9 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
     IF lv_missing IS INITIAL.
-      temp24 = cs_status-ok.
+      temp28 = cs_status-ok.
     ELSE.
-      temp24 = cs_status-warn.
+      temp28 = cs_status-warn.
     ENDIF.
     IF lv_missing IS INITIAL.
       temp7 = `set`.
@@ -647,7 +647,7 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       temp7 = |missing:{ lv_missing }|.
     ENDIF.
     add_check( EXPORTING id     = `HEADERS`
-                         status = temp24
+                         status = temp28
                          title  = `Security headers`
                          value  = temp7
                          text   = `nosniff, frame protection, referrer and permissions policy are set by the ` &&
@@ -658,9 +658,9 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
     lv_hsts = header_value( headers = ls_get-t_security_header
                                   name    = `strict-transport-security` ).
     IF lv_hsts IS INITIAL.
-      temp25 = cs_status-info.
+      temp29 = cs_status-info.
     ELSE.
-      temp25 = cs_status-ok.
+      temp29 = cs_status-ok.
     ENDIF.
     IF lv_hsts IS INITIAL.
       temp8 = `not set`.
@@ -668,7 +668,7 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       temp8 = lv_hsts.
     ENDIF.
     add_check( EXPORTING id     = `HSTS`
-                         status = temp25
+                         status = temp29
                          title  = `Strict-Transport-Security`
                          value  = temp8
                          text   = `Not set by default on purpose: many on-premise systems serve plain HTTP. ` &&
@@ -681,9 +681,9 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
     temp13 = boolc( lv_src CS `openui5.org` OR lv_src CS `ui5.sap.com` OR lv_src CS `hana.ondemand.com` ).
     lv_cdn = temp13.
     IF lv_cdn = abap_true.
-      temp26 = cs_status-info.
+      temp30 = cs_status-info.
     ELSE.
-      temp26 = cs_status-ok.
+      temp30 = cs_status-ok.
     ENDIF.
     IF lv_cdn = abap_true.
       temp9 = `UI5 loads from a public CDN: every browser needs internet access ` &&
@@ -698,7 +698,7 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       CLEAR temp11.
     ENDIF.
     add_check( EXPORTING id     = `BOOTSTRAP`
-                         status = temp26
+                         status = temp30
                          title  = `UI5 bootstrap`
                          value  = ls_get-src
                          text   = temp9
@@ -706,12 +706,12 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
                CHANGING  checks = result ).
 
     IF ls_post-draft_exp_time_in_hours > 24.
-      temp27 = cs_status-warn.
+      temp31 = cs_status-warn.
     ELSE.
-      temp27 = cs_status-ok.
+      temp31 = cs_status-ok.
     ENDIF.
     add_check( EXPORTING id     = `EXPIRY`
-                         status = temp27
+                         status = temp31
                          title  = `Draft expiry`
                          value  = |{ ls_post-draft_exp_time_in_hours } hours|
                          text   = `Drafts hold the serialized app state of every user. A long expiry keeps ` &&
@@ -722,9 +722,9 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
     " the drafts are the sessions' history - abap2UI5 prunes them by default
     lv_keep = draft_keep_of( ls_post ).
     IF lv_keep > 0.
-      temp28 = cs_status-info.
+      temp32 = cs_status-info.
     ELSE.
-      temp28 = cs_status-ok.
+      temp32 = cs_status-ok.
     ENDIF.
     IF lv_keep > 0.
       temp10 = |newest { lv_keep } drafts per session|.
@@ -739,7 +739,7 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       CLEAR temp12.
     ENDIF.
     add_check( EXPORTING id     = `SESSIONS`
-                         status = temp28
+                         status = temp32
                          title  = `Session history in the drafts`
                          value  = temp10
                          text   = `The session viewer, the steps before an error and what users did afterwards ` &&
@@ -757,31 +757,31 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
   METHOD checks_cockpit.
 
     DATA lv_dev TYPE string.
-    DATA temp29 TYPE /z2ui5/cl_cockpit_inst=>ty_t_addon.
-    DATA ls_addon LIKE LINE OF temp29.
-      DATA temp30 TYPE string.
-    DATA temp31 TYPE string.
+    DATA temp33 TYPE /z2ui5/cl_cockpit_inst=>ty_t_addon.
+    DATA ls_addon LIKE LINE OF temp33.
+      DATA temp34 TYPE string.
+    DATA temp35 TYPE string.
     DATA temp11 TYPE string.
     DATA lv_auth_mode TYPE string.
-    DATA temp32 TYPE string.
+    DATA temp36 TYPE string.
     DATA ls_set TYPE /z2ui5/cl_cockpit_setup=>ty_s_settings.
-    DATA temp33 TYPE string.
+    DATA temp37 TYPE string.
     DATA lv_recorded TYPE i.
-    DATA temp34 TYPE string.
+    DATA temp38 TYPE string.
     DATA temp12 TYPE string.
-    temp29 = get_addons( ).
-    LOOP AT temp29 INTO ls_addon WHERE installed = abap_true AND kind = `developer tool`. "#EC CI_SORTSEQ
+    temp33 = get_addons( ).
+    LOOP AT temp33 INTO ls_addon WHERE installed = abap_true AND kind = `developer tool`. "#EC CI_SORTSEQ
       IF lv_dev IS NOT INITIAL.
-        temp30 = `, `.
+        temp34 = `, `.
       ELSE.
-        CLEAR temp30.
+        CLEAR temp34.
       ENDIF.
-      lv_dev = |{ lv_dev }{ temp30 }{ ls_addon-name }|.
+      lv_dev = |{ lv_dev }{ temp34 }{ ls_addon-name }|.
     ENDLOOP.
     IF lv_dev IS INITIAL.
-      temp31 = cs_status-ok.
+      temp35 = cs_status-ok.
     ELSE.
-      temp31 = cs_status-error.
+      temp35 = cs_status-error.
     ENDIF.
     IF lv_dev IS INITIAL.
       temp11 = `none installed`.
@@ -789,7 +789,7 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       temp11 = lv_dev.
     ENDIF.
     add_check( EXPORTING id     = `DEV_ADDONS`
-                         status = temp31
+                         status = temp35
                          title  = `Developer addons reachable`
                          value  = temp11
                          text   = `Any user who can reach the abap2UI5 ICF node can start any installed app class. ` &&
@@ -800,12 +800,12 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
 
     lv_auth_mode = /z2ui5/cl_cockpit_auth=>get_mode( ).
     IF lv_auth_mode = /z2ui5/cl_cockpit_auth=>cs_mode-claim.
-      temp32 = cs_status-error.
+      temp36 = cs_status-error.
     ELSE.
-      temp32 = cs_status-ok.
+      temp36 = cs_status-ok.
     ENDIF.
     add_check( EXPORTING id     = `COCKPIT_AUTH`
-                         status = temp32
+                         status = temp36
                          title  = `Admin cockpit restricted`
                          value  = /z2ui5/cl_cockpit_auth=>get_mode_text( )
                          text   = `The cockpit shows usage and configuration of the whole system. Without an ` &&
@@ -816,12 +816,12 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
 
     ls_set = /z2ui5/cl_cockpit_setup=>get( ).
     IF ls_set-user_tracking = /z2ui5/cl_cockpit_setup=>cs_users-name.
-      temp33 = cs_status-warn.
+      temp37 = cs_status-warn.
     ELSE.
-      temp33 = cs_status-ok.
+      temp37 = cs_status-ok.
     ENDIF.
     add_check( EXPORTING id     = `PRIVACY`
-                         status = temp33
+                         status = temp37
                          title  = `Monitor privacy mode`
                          value  = ls_set-user_tracking
                          text   = `HASH counts users under a pseudonym that changes every day, NONE does not ` &&
@@ -833,11 +833,11 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
     " the recorder keeps whole requests and responses - what users typed and saw
     lv_recorded = /z2ui5/cl_cockpit_wire=>count_records( ).
     IF ls_set-wire_days > 7.
-      temp34 = cs_status-warn.
+      temp38 = cs_status-warn.
     ELSEIF ls_set-wire_days > 0 AND lv_recorded = 0.
-      temp34 = cs_status-info.
+      temp38 = cs_status-info.
     ELSE.
-      temp34 = cs_status-ok.
+      temp38 = cs_status-ok.
     ENDIF.
     IF ls_set-wire_days <= 0.
       temp12 = `off`.
@@ -847,7 +847,7 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       temp12 = |{ lv_recorded } today, kept { ls_set-wire_days } days|.
     ENDIF.
     add_check( EXPORTING id     = `RECORDER`
-                         status = temp34
+                         status = temp38
                          title  = `Recorder of requests and responses`
                          value  = temp12
                          text   = `Stores the complete request and response of each roundtrip - the values users ` &&
@@ -868,113 +868,128 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
 
     DATA lv_error TYPE string.
 
-    DATA temp35 TYPE /z2ui5/cl_cockpit_inst=>ty_t_addon.
-    DATA temp36 LIKE LINE OF temp35.
+    DATA temp39 TYPE /z2ui5/cl_cockpit_inst=>ty_t_addon.
+    DATA temp40 LIKE LINE OF temp39.
     FIELD-SYMBOLS <addon> LIKE LINE OF result.
-        DATA temp37 TYPE /z2ui5/cl_cockpit_inst=>ty_s_addon-state.
-    CLEAR temp35.
-    CLEAR temp36.
-    temp36-name = `popups`.
-    temp36-marker = `CL_POPUP_CONTEXT`.
-    temp36-kind = `library`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `layout-management`.
-    temp36-marker = `CL_LAYO_MANAGER`.
-    temp36-kind = `library`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `range-filter`.
-    temp36-marker = `CL_SEL_MULTISEL`.
-    temp36-kind = `library`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `abap-cloud-gui`.
-    temp36-marker = `CL_CGUI_CONTEXT`.
-    temp36-kind = `library`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `custom-controls`.
-    temp36-marker = `CL_CCI`.
-    temp36-kind = `library`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `customer-frontend-extension`.
-    temp36-marker = `CL_CCC`.
-    temp36-kind = `library`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `lock-manager`.
-    temp36-marker = `CL_LOCK_MANAGER`.
-    temp36-kind = `library`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `config-management`.
-    temp36-marker = `CL_CONFIG_SERVICE`.
-    temp36-kind = `library`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `rap-runtime`.
-    temp36-marker = `CL_RAP_UTIL`.
-    temp36-kind = `library`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `open-source-libs`.
-    temp36-marker = `CL_OSL_VALIDATOR`.
-    temp36-kind = `library`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `launchpad-kpi`.
-    temp36-marker = `CL_LP_KPI_HELLO_WORLD`.
-    temp36-kind = `library`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `headless-frontend`.
-    temp36-marker = `CL_FRONTEND_SIM`.
-    temp36-kind = `test tool`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `mcp-app-endpoint`.
-    temp36-marker = `CL_AGENT_SETTINGS`.
-    temp36-kind = `agent endpoint`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `http-connector`.
-    temp36-marker = `CL_HTTP_CON_HANDLER`.
-    temp36-kind = `connector`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `rfc-connector`.
-    temp36-marker = `CL_RFC_CONNECTOR_HANDLER`.
-    temp36-kind = `connector`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `sql-console`.
-    temp36-marker = `CL_SQL_APP_01`.
-    temp36-kind = `developer tool`.
-    temp36-marker_old = `SQL_CL_APP_01`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `se16n`.
-    temp36-marker = `CL_SE16_CONTEXT`.
-    temp36-kind = `developer tool`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `table-maintenance`.
-    temp36-marker = `CL_TM_001`.
-    temp36-kind = `developer tool`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `table-content-loader`.
-    temp36-marker = `CL_TCL_CONTEXT`.
-    temp36-kind = `developer tool`.
-    INSERT temp36 INTO TABLE temp35.
-    CLEAR temp36.
-    temp36-name = `sapgui (SE80, SE38, SE16N, ...)`.
-    temp36-marker = `ZCL_SAPGUI_A2UI5`.
-    temp36-kind = `developer tool`.
-    INSERT temp36 INTO TABLE temp35.
-    result = temp35.
+        DATA temp41 TYPE /z2ui5/cl_cockpit_inst=>ty_s_addon-state.
+    CLEAR temp39.
+    CLEAR temp40.
+    temp40-name = `ui-toolkit`.
+    temp40-marker = `CL_UTK_POP_CONFIRM`.
+    temp40-kind = `library`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `app-basis-tools`.
+    temp40-marker = `CL_ASC_APP_START`.
+    temp40-kind = `developer tool`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `app-interface-monitor`.
+    temp40-marker = `CL_IFM_APP`.
+    temp40-kind = `application`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `popups`.
+    temp40-marker = `CL_POPUP_CONTEXT`.
+    temp40-kind = `library`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `layout-management`.
+    temp40-marker = `CL_LAYO_MANAGER`.
+    temp40-kind = `library`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `range-filter`.
+    temp40-marker = `CL_SEL_MULTISEL`.
+    temp40-kind = `library`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `abap-cloud-gui`.
+    temp40-marker = `CL_CGUI_REPORT`.
+    temp40-kind = `library`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `custom-controls`.
+    temp40-marker = `CL_CCI`.
+    temp40-kind = `library`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `customer-frontend-extension`.
+    temp40-marker = `CL_CCC`.
+    temp40-kind = `library`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `lock-manager`.
+    temp40-marker = `CL_LOCK_MANAGER`.
+    temp40-kind = `library`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `config-management`.
+    temp40-marker = `CL_CONFIG_SERVICE`.
+    temp40-kind = `library`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `rap-runtime`.
+    temp40-marker = `CL_RAP_UTIL`.
+    temp40-kind = `library`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `open-source-libs`.
+    temp40-marker = `CL_OSL_VALIDATOR`.
+    temp40-kind = `library`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `launchpad-kpi`.
+    temp40-marker = `CL_LP_KPI_HELLO_WORLD`.
+    temp40-kind = `library`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `headless-frontend`.
+    temp40-marker = `CL_FRONTEND_SIM`.
+    temp40-kind = `test tool`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `mcp-app-endpoint`.
+    temp40-marker = `CL_AGENT_SETTINGS`.
+    temp40-kind = `agent endpoint`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `connector-http`.
+    temp40-marker = `CL_HTTP_CON_HANDLER`.
+    temp40-kind = `connector`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `connector-rfc`.
+    temp40-marker = `CL_RFC_HANDLER`.
+    temp40-kind = `connector`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `app-sql-console`.
+    temp40-marker = `CL_SQL_APP_01`.
+    temp40-kind = `developer tool`.
+    temp40-marker_old = `SQL_CL_APP_01`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `se16n`.
+    temp40-marker = `CL_SE16_CONTEXT`.
+    temp40-kind = `developer tool`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `table-maintenance`.
+    temp40-marker = `CL_TM_001`.
+    temp40-kind = `developer tool`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `table-content-loader`.
+    temp40-marker = `CL_TCL_CONTEXT`.
+    temp40-kind = `developer tool`.
+    INSERT temp40 INTO TABLE temp39.
+    CLEAR temp40.
+    temp40-name = `sapgui (SE80, SE38, SE16N, ...)`.
+    temp40-marker = `ZCL_SAPGUI_A2UI5`.
+    temp40-kind = `developer tool`.
+    INSERT temp40 INTO TABLE temp39.
+    result = temp39.
 
     LOOP AT result ASSIGNING <addon>.
       IF <addon>-marker CP `CL_*`.
@@ -986,6 +1001,9 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       <addon>-url = |https://github.com/abap2UI5-addons/{ segment( val   = <addon>-name
                                                                     index = 1
                                                                     sep   = ` ` ) }|.
+      IF <addon>-name = `headless-frontend`.
+        <addon>-url = `https://github.com/abap2UI5/headless-frontend`.
+      ENDIF.
       describe( EXPORTING name  = <addon>-marker
                 IMPORTING found = <addon>-installed
                           error = lv_error ).
@@ -997,11 +1015,11 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
       IF <addon>-installed = abap_true.
         <addon>-status = `installed`.
         IF <addon>-kind = `developer tool`.
-          temp37 = cs_status-error.
+          temp41 = cs_status-error.
         ELSE.
-          temp37 = cs_status-ok.
+          temp41 = cs_status-ok.
         ENDIF.
-        <addon>-state = temp37.
+        <addon>-state = temp41.
         CASE <addon>-kind.
           WHEN `developer tool`.
             <addon>-note = `Reachable for every user of the ICF node unless restricted.`.
@@ -1163,8 +1181,8 @@ CLASS /z2ui5/cl_cockpit_inst IMPLEMENTATION.
         classname   TYPE string,
         description TYPE string,
       END OF ty_s_class.
-    TYPES temp1 TYPE STANDARD TABLE OF ty_s_class WITH DEFAULT KEY.
-DATA lt_classes TYPE temp1.
+    TYPES temp3 TYPE STANDARD TABLE OF ty_s_class WITH DEFAULT KEY.
+DATA lt_classes TYPE temp3.
 
     DATA lv_class TYPE string.
     DATA ls_class LIKE LINE OF lt_classes.
@@ -1223,15 +1241,15 @@ DATA lt_classes TYPE temp1.
 
   METHOD add_check.
 
-    DATA temp38 TYPE /z2ui5/cl_cockpit_inst=>ty_s_check.
-    CLEAR temp38.
-    temp38-id = id.
-    temp38-status = status.
-    temp38-title = title.
-    temp38-value = value.
-    temp38-text = text.
-    temp38-fix = fix.
-    APPEND temp38 TO checks.
+    DATA temp42 TYPE /z2ui5/cl_cockpit_inst=>ty_s_check.
+    CLEAR temp42.
+    temp42-id = id.
+    temp42-status = status.
+    temp42-title = title.
+    temp42-value = value.
+    temp42-text = text.
+    temp42-fix = fix.
+    APPEND temp42 TO checks.
 
   ENDMETHOD.
 
