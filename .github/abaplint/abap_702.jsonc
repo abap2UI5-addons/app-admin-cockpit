@@ -20,7 +20,12 @@
     "errorNamespace": "."
   },
   "rules": {
-    "downport": true,
+    // a table expression that finds no line: 7.02 has no
+    // cx_sy_itab_line_not_found to raise
+    "downport": {
+      "tableExpressionNotFound": "ASSERT 1 = 0."
+    },
+    "whitespace_end": true,
     "definitions_top": true,
     "begin_end_names": true,
     "check_ddic": true,
