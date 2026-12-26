@@ -43,16 +43,30 @@ ENDCLASS.
 CLASS ltcl_checks IMPLEMENTATION.
 
   METHOD setup.
+    DATA temp1 TYPE z2ui5_if_client=>ty_t_name_value.
+    DATA temp2 LIKE LINE OF temp1.
 
     " what the framework's defaults amount to, served from the own host
     ms_get-src = `/sap/public/bc/ui5_ui5/resources/sap-ui-core.js`.
     ms_get-content_security_policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; ` &&
                                      `script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'">`.
-    ms_get-t_security_header = VALUE #( ( n = `X-Content-Type-Options`    v = `nosniff` )
-                                        ( n = `X-Frame-Options`           v = `SAMEORIGIN` )
-                                        ( n = `Referrer-Policy`           v = `strict-origin-when-cross-origin` )
-                                        ( n = `Permissions-Policy`        v = `camera=()` )
-                                        ( n = `Strict-Transport-Security` v = `max-age=31536000` ) ).
+    CLEAR temp1.
+    temp2-n = `X-Content-Type-Options`.
+    temp2-v = `nosniff`.
+    INSERT temp2 INTO TABLE temp1.
+    temp2-n = `X-Frame-Options`.
+    temp2-v = `SAMEORIGIN`.
+    INSERT temp2 INTO TABLE temp1.
+    temp2-n = `Referrer-Policy`.
+    temp2-v = `strict-origin-when-cross-origin`.
+    INSERT temp2 INTO TABLE temp1.
+    temp2-n = `Permissions-Policy`.
+    temp2-v = `camera=()`.
+    INSERT temp2 INTO TABLE temp1.
+    temp2-n = `Strict-Transport-Security`.
+    temp2-v = `max-age=31536000`.
+    INSERT temp2 INTO TABLE temp1.
+    ms_get-t_security_header = temp1.
     ms_post-check_csrf_active          = abap_true.
     ms_post-check_hide_error_details   = abap_true.
     ms_post-check_trust_forwarded_host = abap_false.
@@ -62,30 +76,79 @@ CLASS ltcl_checks IMPLEMENTATION.
 
   METHOD check.
 
-    DATA(lt_check) = it_check.
+    DATA lt_check LIKE it_check.
+    DATA temp3 TYPE z2ui5_cl_cockpit_inst=>ty_s_check.
+    DATA temp4 TYPE z2ui5_cl_cockpit_inst=>ty_s_check.
+    lt_check = it_check.
     IF lt_check IS INITIAL.
       lt_check = z2ui5_cl_cockpit_inst=>evaluate_config( is_get  = ms_get
                                                          is_post = ms_post ).
     ENDIF.
-    result = VALUE #( lt_check[ id = id ] OPTIONAL ). "#EC CI_SORTSEQ
+    CLEAR temp3.
+    READ TABLE lt_check INTO temp4 WITH KEY id = id.
+    IF sy-subrc = 0.
+      temp3 = temp4.
+    ENDIF.
+    result = temp3. "#EC CI_SORTSEQ
 
   ENDMETHOD.
 
   METHOD current_addons.
-    DATA(lt_addons) = z2ui5_cl_cockpit_inst=>get_addons( ).
-    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_addons[ name = `ui-toolkit` ] ) ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_addons[ name = `app-interface-monitor` ] ) ) ).
-    cl_abap_unit_assert=>assert_equals( act = lt_addons[ name = `app-basis-tools` ]-kind
+    DATA lt_addons TYPE z2ui5_cl_cockpit_inst=>ty_t_addon.
+    DATA temp1 TYPE xsdboolean.
+    DATA temp3 LIKE sy-subrc.
+    DATA temp4 LIKE sy-subrc.
+    DATA temp5 LIKE sy-tabix.
+    DATA temp2 TYPE xsdboolean.
+    DATA temp7 LIKE sy-subrc.
+    DATA temp9 LIKE sy-subrc.
+    DATA temp10 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp5> LIKE LINE OF lt_addons.
+    DATA temp6 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp7> LIKE LINE OF lt_addons.
+    DATA temp8 LIKE sy-tabix.
+    lt_addons = z2ui5_cl_cockpit_inst=>get_addons( ).
+    temp4 = sy-subrc.
+    temp5 = sy-tabix.
+    READ TABLE lt_addons WITH KEY name = `ui-toolkit` TRANSPORTING NO FIELDS.
+    temp3 = sy-subrc.
+    sy-subrc = temp4.
+    sy-tabix = temp5.
+    temp1 = boolc( temp3 = 0 ).
+    cl_abap_unit_assert=>assert_true( temp1 ).
+    temp9 = sy-subrc.
+    temp10 = sy-tabix.
+    READ TABLE lt_addons WITH KEY name = `app-interface-monitor` TRANSPORTING NO FIELDS.
+    temp7 = sy-subrc.
+    sy-subrc = temp9.
+    sy-tabix = temp10.
+    temp2 = boolc( temp7 = 0 ).
+    cl_abap_unit_assert=>assert_true( temp2 ).
+    temp6 = sy-tabix.
+    READ TABLE lt_addons WITH KEY name = `app-basis-tools` ASSIGNING <temp5>.
+    sy-tabix = temp6.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( act = <temp5>-kind
                                         exp = `developer tool` ).
-    cl_abap_unit_assert=>assert_equals( act = lt_addons[ name = `headless-frontend` ]-url
+    temp8 = sy-tabix.
+    READ TABLE lt_addons WITH KEY name = `headless-frontend` ASSIGNING <temp7>.
+    sy-tabix = temp8.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( act = <temp7>-url
                                         exp = `https://github.com/abap2UI5/headless-frontend` ).
   ENDMETHOD.
 
   METHOD secure_config_is_green.
 
-    DATA(lt_check) = z2ui5_cl_cockpit_inst=>evaluate_config( is_get  = ms_get
+    DATA lt_check TYPE z2ui5_cl_cockpit_inst=>ty_t_check.
+    DATA ls_check LIKE LINE OF lt_check.
+    lt_check = z2ui5_cl_cockpit_inst=>evaluate_config( is_get  = ms_get
                                                              is_post = ms_post ).
-    LOOP AT lt_check INTO DATA(ls_check).
+    LOOP AT lt_check INTO ls_check.
       cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_cockpit_inst=>cs_status-ok
                                           act = ls_check-status
                                           msg = |{ ls_check-id }: { ls_check-value }| ).
@@ -98,9 +161,10 @@ CLASS ltcl_checks IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD csrf_off.
+    DATA ls_check TYPE z2ui5_cl_cockpit_inst=>ty_s_check.
 
     ms_post-check_csrf_active = abap_false.
-    DATA(ls_check) = check( `CSRF` ).
+    ls_check = check( `CSRF` ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_cockpit_inst=>cs_status-error
                                         act = ls_check-status ).
     cl_abap_unit_assert=>assert_equals( exp = `off`
@@ -138,9 +202,10 @@ CLASS ltcl_checks IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD csp_missing.
+    DATA lt_check TYPE z2ui5_cl_cockpit_inst=>ty_t_check.
 
     CLEAR ms_get-content_security_policy.
-    DATA(lt_check) = z2ui5_cl_cockpit_inst=>evaluate_config( is_get  = ms_get
+    lt_check = z2ui5_cl_cockpit_inst=>evaluate_config( is_get  = ms_get
                                                              is_post = ms_post ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_cockpit_inst=>cs_status-error
                                         act = check( id       = `CSP`
@@ -151,11 +216,15 @@ CLASS ltcl_checks IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD csp_in_header_counts.
+    DATA temp9 TYPE z2ui5_if_client=>ty_s_name_value.
+    DATA lt_check TYPE z2ui5_cl_cockpit_inst=>ty_t_check.
 
     CLEAR ms_get-content_security_policy.
-    APPEND VALUE #( n = `Content-Security-Policy`
-                    v = `default-src 'self'; script-src 'self' 'unsafe-eval'` ) TO ms_get-t_security_header.
-    DATA(lt_check) = z2ui5_cl_cockpit_inst=>evaluate_config( is_get  = ms_get
+    CLEAR temp9.
+    temp9-n = `Content-Security-Policy`.
+    temp9-v = `default-src 'self'; script-src 'self' 'unsafe-eval'`.
+    APPEND temp9 TO ms_get-t_security_header.
+    lt_check = z2ui5_cl_cockpit_inst=>evaluate_config( is_get  = ms_get
                                                              is_post = ms_post ).
     cl_abap_unit_assert=>assert_initial( check( id       = `CSP`
                                                 it_check = lt_check ) ).
@@ -176,7 +245,8 @@ CLASS ltcl_checks IMPLEMENTATION.
   METHOD csp_directive_exact.
 
     " script-src-elem is not script-src, and the meta tag's content only
-    DATA(lv_csp) = `<meta http-equiv="Content-Security-Policy" content="script-src-elem 'unsafe-inline'; ` &&
+    DATA lv_csp TYPE string.
+    lv_csp = `<meta http-equiv="Content-Security-Policy" content="script-src-elem 'unsafe-inline'; ` &&
                    `Script-Src 'self'; script-src 'unsafe-eval'">`.
     cl_abap_unit_assert=>assert_equals( exp = ` Script-Src 'self' `
                                         act = z2ui5_cl_cockpit_inst=>csp_directive( csp       = lv_csp
@@ -189,8 +259,11 @@ CLASS ltcl_checks IMPLEMENTATION.
   METHOD csp_every_policy.
 
     " the meta tag forbids what the header allows - the script does not run
-    APPEND VALUE #( n = `Content-Security-Policy`
-                    v = `script-src 'self' 'unsafe-inline' 'unsafe-eval'` ) TO ms_get-t_security_header.
+    DATA temp10 TYPE z2ui5_if_client=>ty_s_name_value.
+    CLEAR temp10.
+    temp10-n = `Content-Security-Policy`.
+    temp10-v = `script-src 'self' 'unsafe-inline' 'unsafe-eval'`.
+    APPEND temp10 TO ms_get-t_security_header.
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_cockpit_inst=>cs_status-ok
                                         act = check( `CSP_INLINE` )-status ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_cockpit_inst=>cs_status-ok
@@ -205,9 +278,10 @@ CLASS ltcl_checks IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD headers_missing.
+    DATA ls_check TYPE z2ui5_cl_cockpit_inst=>ty_s_check.
 
     DELETE ms_get-t_security_header WHERE n = `X-Frame-Options`.
-    DATA(ls_check) = check( `HEADERS` ).
+    ls_check = check( `HEADERS` ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_cockpit_inst=>cs_status-warn
                                         act = ls_check-status ).
     cl_abap_unit_assert=>assert_equals( exp = `missing: x-frame-options`
@@ -227,12 +301,13 @@ CLASS ltcl_checks IMPLEMENTATION.
 
     " by name - the released abap2UI5 the cockpit builds on has no such setting
     FIELD-SYMBOLS <keep> TYPE any.
+    DATA ls_check TYPE z2ui5_cl_cockpit_inst=>ty_s_check.
     ASSIGN COMPONENT `DRAFT_KEEP_PER_CHAIN` OF STRUCTURE ms_post TO <keep>.
     IF <keep> IS NOT ASSIGNED.
       RETURN.
     ENDIF.
     <keep> = 2.
-    DATA(ls_check) = check( `SESSIONS` ).
+    ls_check = check( `SESSIONS` ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_cockpit_inst=>cs_status-info
                                         act = ls_check-status ).
     cl_abap_unit_assert=>assert_equals( exp = `newest 2 drafts per session`
@@ -249,9 +324,14 @@ CLASS ltcl_checks IMPLEMENTATION.
 
   METHOD agent_disabled.
 
-    DATA(ls_agent) = VALUE z2ui5_cl_cockpit_agent=>ty_s_setup( installed = abap_true
-                                                               readable  = abap_true ).
-    DATA(lt_check) = z2ui5_cl_cockpit_inst=>evaluate_agent( ls_agent ).
+    DATA temp11 TYPE z2ui5_cl_cockpit_agent=>ty_s_setup.
+    DATA ls_agent LIKE temp11.
+    DATA lt_check TYPE z2ui5_cl_cockpit_inst=>ty_t_check.
+    CLEAR temp11.
+    temp11-installed = abap_true.
+    temp11-readable = abap_true.
+    ls_agent = temp11.
+    lt_check = z2ui5_cl_cockpit_inst=>evaluate_agent( ls_agent ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_cockpit_inst=>cs_status-ok
                                         act = check( id       = `AGENT`
                                                      it_check = lt_check )-status ).
@@ -260,11 +340,16 @@ CLASS ltcl_checks IMPLEMENTATION.
 
   METHOD agent_without_admin.
 
-    DATA(ls_agent) = VALUE z2ui5_cl_cockpit_agent=>ty_s_setup( installed = abap_true
-                                                               readable  = abap_true
-                                                               enabled   = abap_true
-                                                               opted_in  = 3 ).
-    DATA(lt_check) = z2ui5_cl_cockpit_inst=>evaluate_agent( ls_agent ).
+    DATA temp12 TYPE z2ui5_cl_cockpit_agent=>ty_s_setup.
+    DATA ls_agent LIKE temp12.
+    DATA lt_check TYPE z2ui5_cl_cockpit_inst=>ty_t_check.
+    CLEAR temp12.
+    temp12-installed = abap_true.
+    temp12-readable = abap_true.
+    temp12-enabled = abap_true.
+    temp12-opted_in = 3.
+    ls_agent = temp12.
+    lt_check = z2ui5_cl_cockpit_inst=>evaluate_agent( ls_agent ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_cockpit_inst=>cs_status-error
                                         act = check( id       = `AGENT`
                                                      it_check = lt_check )-status ).
@@ -273,13 +358,18 @@ CLASS ltcl_checks IMPLEMENTATION.
 
   METHOD agent_allows_all.
 
-    DATA(ls_agent) = VALUE z2ui5_cl_cockpit_agent=>ty_s_setup( installed = abap_true
-                                                               readable  = abap_true
-                                                               enabled   = abap_true
-                                                               admins    = 1
-                                                               app_rules = 1
-                                                               allow_all = abap_true ).
-    DATA(lt_check) = z2ui5_cl_cockpit_inst=>evaluate_agent( ls_agent ).
+    DATA temp13 TYPE z2ui5_cl_cockpit_agent=>ty_s_setup.
+    DATA ls_agent LIKE temp13.
+    DATA lt_check TYPE z2ui5_cl_cockpit_inst=>ty_t_check.
+    CLEAR temp13.
+    temp13-installed = abap_true.
+    temp13-readable = abap_true.
+    temp13-enabled = abap_true.
+    temp13-admins = 1.
+    temp13-app_rules = 1.
+    temp13-allow_all = abap_true.
+    ls_agent = temp13.
+    lt_check = z2ui5_cl_cockpit_inst=>evaluate_agent( ls_agent ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_cockpit_inst=>cs_status-warn
                                         act = check( id       = `AGENT`
                                                      it_check = lt_check )-status ).
@@ -288,12 +378,18 @@ CLASS ltcl_checks IMPLEMENTATION.
 
   METHOD agent_without_apps.
 
-    DATA(ls_agent) = VALUE z2ui5_cl_cockpit_agent=>ty_s_setup( installed = abap_true
-                                                               readable  = abap_true
-                                                               enabled   = abap_true
-                                                               admins    = 1 ).
-    DATA(lt_check) = z2ui5_cl_cockpit_inst=>evaluate_agent( ls_agent ).
-    DATA(ls_check) = check( id       = `AGENT`
+    DATA temp14 TYPE z2ui5_cl_cockpit_agent=>ty_s_setup.
+    DATA ls_agent LIKE temp14.
+    DATA lt_check TYPE z2ui5_cl_cockpit_inst=>ty_t_check.
+    DATA ls_check TYPE z2ui5_cl_cockpit_inst=>ty_s_check.
+    CLEAR temp14.
+    temp14-installed = abap_true.
+    temp14-readable = abap_true.
+    temp14-enabled = abap_true.
+    temp14-admins = 1.
+    ls_agent = temp14.
+    lt_check = z2ui5_cl_cockpit_inst=>evaluate_agent( ls_agent ).
+    ls_check = check( id       = `AGENT`
                             it_check = lt_check ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_cockpit_inst=>cs_status-warn
                                         act = ls_check-status ).
@@ -304,12 +400,17 @@ CLASS ltcl_checks IMPLEMENTATION.
 
   METHOD agent_set_up.
 
-    DATA(ls_agent) = VALUE z2ui5_cl_cockpit_agent=>ty_s_setup( installed = abap_true
-                                                               readable  = abap_true
-                                                               enabled   = abap_true
-                                                               admins    = 2
-                                                               opted_in  = 1 ).
-    DATA(lt_check) = z2ui5_cl_cockpit_inst=>evaluate_agent( ls_agent ).
+    DATA temp15 TYPE z2ui5_cl_cockpit_agent=>ty_s_setup.
+    DATA ls_agent LIKE temp15.
+    DATA lt_check TYPE z2ui5_cl_cockpit_inst=>ty_t_check.
+    CLEAR temp15.
+    temp15-installed = abap_true.
+    temp15-readable = abap_true.
+    temp15-enabled = abap_true.
+    temp15-admins = 2.
+    temp15-opted_in = 1.
+    ls_agent = temp15.
+    lt_check = z2ui5_cl_cockpit_inst=>evaluate_agent( ls_agent ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_cockpit_inst=>cs_status-info
                                         act = check( id       = `AGENT`
                                                      it_check = lt_check )-status ).
