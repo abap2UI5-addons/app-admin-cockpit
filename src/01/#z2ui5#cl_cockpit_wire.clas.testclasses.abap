@@ -481,7 +481,7 @@ CLASS ltcl_wire IMPLEMENTATION.
                    `[["MESSAGE_BOX","error","Date invalid",{}]]}},"MODEL":{}}`.
     lv_ok = `{"S_FRONT":{"ID":"N","APP":"ZAPP","PROTOCOL":2},"MODEL":{}}`.
 
-    " newest first; every component written out - see variants_counted
+    " newest first
     CLEAR temp23.
     temp24-app = `ZAPP`.
     temp24-request = `{"S_FRONT":{"ID":"A","EVENT":"SAVE"},"MODEL":{"XX":{"MS_HEAD":{"DATE":"31.02.2026"},` &&
@@ -609,10 +609,6 @@ CLASS ltcl_wire IMPLEMENTATION.
 
     DATA lt_record TYPE /z2ui5/cl_cockpit_wire=>ty_t_record.
 
-    " every component written out: the 702 downport the unit build runs
-    " before transpiling carries an omitted component over from the row
-    " before (abap2UI5 backlog abaplint-downport-value-row-not-cleared,
-    " fixed in abaplint 2.120.70)
     DATA temp26 TYPE /z2ui5/cl_cockpit_wire=>ty_t_record.
     DATA temp27 LIKE LINE OF temp26.
     DATA lt_variant TYPE /z2ui5/cl_cockpit_wire=>ty_t_variant.
@@ -633,139 +629,129 @@ CLASS ltcl_wire IMPLEMENTATION.
     FIELD-SYMBOLS <temp7> LIKE LINE OF lt_variant.
     DATA temp8 LIKE sy-tabix.
     CLEAR temp26.
+    CLEAR temp27.
     temp27-id = `1`.
     temp27-timestampl = '20261008100001'.
     temp27-app = `ZAPP`.
-    temp27-event = ``.
     temp27-draft_id = `A1`.
-    temp27-draft_id_prev = ``.
-    temp27-http_status = 0.
     temp27-user = `U1`.
     INSERT temp27 INTO TABLE temp26.
+    CLEAR temp27.
     temp27-id = `2`.
     temp27-timestampl = '20261008100002'.
     temp27-app = `ZAPP`.
     temp27-event = `CREATE`.
     temp27-draft_id = `A2`.
     temp27-draft_id_prev = `A1`.
-    temp27-http_status = 0.
     temp27-user = `U1`.
     INSERT temp27 INTO TABLE temp26.
+    CLEAR temp27.
     temp27-id = `3`.
     temp27-timestampl = '20261008100003'.
-    temp27-app = ``.
     temp27-event = `SAVE`.
-    temp27-draft_id = ``.
     temp27-draft_id_prev = `A2`.
     temp27-http_status = 500.
     temp27-user = `U1`.
     INSERT temp27 INTO TABLE temp26.
+    CLEAR temp27.
     temp27-id = `4`.
     temp27-timestampl = '20261008100004'.
     temp27-app = `ZAPP`.
     temp27-event = `SAVE`.
     temp27-draft_id = `A3`.
     temp27-draft_id_prev = `A2`.
-    temp27-http_status = 0.
     temp27-user = `U1`.
     INSERT temp27 INTO TABLE temp26.
+    CLEAR temp27.
     temp27-id = `5`.
     temp27-timestampl = '20261008100005'.
     temp27-app = `ZAPP`.
-    temp27-event = ``.
     temp27-draft_id = `B1`.
-    temp27-draft_id_prev = ``.
-    temp27-http_status = 0.
     temp27-user = `U2`.
     INSERT temp27 INTO TABLE temp26.
+    CLEAR temp27.
     temp27-id = `6`.
     temp27-timestampl = '20261008100006'.
     temp27-app = `ZAPP`.
     temp27-event = `CREATE`.
     temp27-draft_id = `B2`.
     temp27-draft_id_prev = `B1`.
-    temp27-http_status = 0.
     temp27-user = `U2`.
     INSERT temp27 INTO TABLE temp26.
+    CLEAR temp27.
     temp27-id = `7`.
     temp27-timestampl = '20261008100007'.
-    temp27-app = ``.
     temp27-event = `SAVE`.
-    temp27-draft_id = ``.
     temp27-draft_id_prev = `B2`.
     temp27-http_status = 500.
     temp27-user = `U2`.
     INSERT temp27 INTO TABLE temp26.
+    CLEAR temp27.
     temp27-id = `8`.
     temp27-timestampl = '20261008100008'.
     temp27-app = `ZAPP`.
-    temp27-event = ``.
     temp27-draft_id = `C1`.
-    temp27-draft_id_prev = ``.
-    temp27-http_status = 0.
     temp27-user = `U1`.
     INSERT temp27 INTO TABLE temp26.
+    CLEAR temp27.
     temp27-id = `9`.
     temp27-timestampl = '20261008100009'.
     temp27-app = `ZAPP`.
     temp27-event = `NEXT`.
     temp27-draft_id = `C2`.
     temp27-draft_id_prev = `C1`.
-    temp27-http_status = 0.
     temp27-user = `U1`.
     INSERT temp27 INTO TABLE temp26.
+    CLEAR temp27.
     temp27-id = `10`.
     temp27-timestampl = '20261008100010'.
     temp27-app = `ZAPP`.
     temp27-event = `NEXT`.
     temp27-draft_id = `C3`.
     temp27-draft_id_prev = `C2`.
-    temp27-http_status = 0.
     temp27-user = `U1`.
     INSERT temp27 INTO TABLE temp26.
+    CLEAR temp27.
     temp27-id = `11`.
     temp27-timestampl = '20261008100011'.
     temp27-app = `ZOTHER`.
     temp27-event = `GO`.
     temp27-draft_id = `C4`.
     temp27-draft_id_prev = `C3`.
-    temp27-http_status = 0.
     temp27-user = `U1`.
     INSERT temp27 INTO TABLE temp26.
+    CLEAR temp27.
     temp27-id = `12`.
     temp27-timestampl = '20261008100012'.
     temp27-app = `ZAPP`.
-    temp27-event = ``.
     temp27-draft_id = `D1`.
-    temp27-draft_id_prev = ``.
-    temp27-http_status = 0.
     temp27-user = `U2`.
     INSERT temp27 INTO TABLE temp26.
+    CLEAR temp27.
     temp27-id = `13`.
     temp27-timestampl = '20261008100013'.
     temp27-app = `ZAPP`.
     temp27-event = `NEXT`.
     temp27-draft_id = `D2`.
     temp27-draft_id_prev = `D1`.
-    temp27-http_status = 0.
     temp27-user = `U2`.
     INSERT temp27 INTO TABLE temp26.
+    CLEAR temp27.
     temp27-id = `14`.
     temp27-timestampl = '20261008100014'.
     temp27-app = `ZAPP`.
     temp27-event = `NEXT`.
     temp27-draft_id = `D3`.
     temp27-draft_id_prev = `D2`.
-    temp27-http_status = 0.
     temp27-user = `U2`.
     INSERT temp27 INTO TABLE temp26.
+    CLEAR temp27.
     temp27-id = `15`.
     temp27-timestampl = '20261008100015'.
     temp27-app = `ZOTHER`.
     temp27-event = `GO`.
     temp27-draft_id = `D4`.
     temp27-draft_id_prev = `D3`.
-    temp27-http_status = 0.
     temp27-user = `U2`.
     INSERT temp27 INTO TABLE temp26.
     lt_record = temp26.

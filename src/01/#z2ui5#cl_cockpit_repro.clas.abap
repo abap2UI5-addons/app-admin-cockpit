@@ -280,7 +280,7 @@ CLASS /z2ui5/cl_cockpit_repro IMPLEMENTATION.
 
     DATA lx TYPE REF TO cx_root.
       DATA lv_class TYPE string.
-      DATA temp6 TYPE string.
+      DATA temp6 TYPE abap_char1.
     lx = ix.
     DO 20 TIMES.
       IF lx IS NOT BOUND.

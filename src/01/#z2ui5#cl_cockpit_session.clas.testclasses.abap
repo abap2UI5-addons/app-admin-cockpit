@@ -169,49 +169,39 @@ CLASS ltcl_session IMPLEMENTATION.
 
   METHOD signs_of_trouble.
 
-    " every component written out - the downport the unit build runs carries
-    " an omitted one over from the row before (see the wire tests)
     DATA temp3 TYPE /z2ui5/cl_cockpit_session=>ty_t_signal.
     DATA temp4 LIKE LINE OF temp3.
     DATA ls_signals TYPE /z2ui5/cl_cockpit_session=>ty_s_signals.
     DATA temp5 TYPE /z2ui5/cl_cockpit_session=>ty_t_signal.
     DATA temp6 LIKE LINE OF temp5.
     CLEAR temp3.
+    CLEAR temp4.
     temp4-timestampl = '20261008100000'.
     temp4-event = `SAVE`.
-    temp4-http_status = 0.
-    temp4-ms_browser = 0.
     temp4-error_text = `Date invalid`.
     INSERT temp4 INTO TABLE temp3.
+    CLEAR temp4.
     temp4-timestampl = '20261008100003'.
     temp4-event = `SAVE`.
-    temp4-http_status = 0.
-    temp4-ms_browser = 0.
     temp4-error_text = `Date invalid`.
     INSERT temp4 INTO TABLE temp3.
+    CLEAR temp4.
     temp4-timestampl = '20261008100006'.
     temp4-event = `SAVE`.
-    temp4-http_status = 0.
-    temp4-ms_browser = 0.
-    temp4-error_text = ``.
     INSERT temp4 INTO TABLE temp3.
+    CLEAR temp4.
     temp4-timestampl = '20261008100100'.
     temp4-event = `NEXT`.
-    temp4-http_status = 0.
     temp4-ms_browser = 6000.
-    temp4-error_text = ``.
     INSERT temp4 INTO TABLE temp3.
+    CLEAR temp4.
     temp4-timestampl = '20261008100110'.
     temp4-event = `NEXT`.
-    temp4-http_status = 0.
-    temp4-ms_browser = 0.
-    temp4-error_text = ``.
     INSERT temp4 INTO TABLE temp3.
+    CLEAR temp4.
     temp4-timestampl = '20261008100200'.
     temp4-event = `POST`.
     temp4-http_status = 500.
-    temp4-ms_browser = 0.
-    temp4-error_text = ``.
     INSERT temp4 INTO TABLE temp3.
     ls_signals = /z2ui5/cl_cockpit_session=>signals_of( temp3 ).
 
@@ -228,15 +218,9 @@ CLASS ltcl_session IMPLEMENTATION.
     CLEAR temp5.
     temp6-timestampl = '20261008100000'.
     temp6-event = `SEARCH`.
-    temp6-http_status = 0.
-    temp6-ms_browser = 0.
-    temp6-error_text = ``.
     INSERT temp6 INTO TABLE temp5.
     temp6-timestampl = '20261008100002'.
     temp6-event = `SAVE`.
-    temp6-http_status = 0.
-    temp6-ms_browser = 0.
-    temp6-error_text = ``.
     INSERT temp6 INTO TABLE temp5.
     ls_signals = /z2ui5/cl_cockpit_session=>signals_of( temp5 ).
     cl_abap_unit_assert=>assert_initial( ls_signals-text ).

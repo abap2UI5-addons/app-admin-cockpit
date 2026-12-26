@@ -156,7 +156,7 @@ CLASS /z2ui5/cl_cockpit_jira IMPLEMENTATION.
 
   METHOD body_of.
 
-    DATA temp6 TYPE string.
+    DATA temp6 TYPE /z2ui5/if_cockpit_ticket=>ty_s_problem-text.
     DATA lv_summary TYPE string.
     DATA lv_rest TYPE string.
     DATA temp7 TYPE string.

@@ -1137,10 +1137,10 @@ DATA lt_rows TYPE temp1.
         DATA lx TYPE REF TO cx_root.
     DATA temp62 TYPE /z2ui5/cl_cockpit_session=>ty_t_value.
     DATA ls_value LIKE LINE OF temp62.
-      DATA temp63 TYPE string.
+      DATA temp63 TYPE abap_char1.
     DATA temp64 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA ls_view LIKE LINE OF temp64.
-      DATA temp65 TYPE string.
+      DATA temp65 TYPE abap_char1.
 
     lv_id = id.
     TRY.
