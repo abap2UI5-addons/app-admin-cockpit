@@ -141,15 +141,13 @@ CLASS ltcl_session IMPLEMENTATION.
 
   METHOD signs_of_trouble.
 
-    " every component written out - the downport the unit build runs carries
-    " an omitted one over from the row before (see the wire tests)
     DATA(ls_signals) = z2ui5_cl_cockpit_session=>signals_of( VALUE #(
-        ( timestampl = '20261008100000' event = `SAVE` http_status = 0 ms_browser = 0 error_text = `Date invalid` )
-        ( timestampl = '20261008100003' event = `SAVE` http_status = 0 ms_browser = 0 error_text = `Date invalid` )
-        ( timestampl = '20261008100006' event = `SAVE` http_status = 0 ms_browser = 0 error_text = `` )
-        ( timestampl = '20261008100100' event = `NEXT` http_status = 0 ms_browser = 6000 error_text = `` )
-        ( timestampl = '20261008100110' event = `NEXT` http_status = 0 ms_browser = 0 error_text = `` )
-        ( timestampl = '20261008100200' event = `POST` http_status = 500 ms_browser = 0 error_text = `` ) ) ).
+        ( timestampl = '20261008100000' event = `SAVE` error_text = `Date invalid` )
+        ( timestampl = '20261008100003' event = `SAVE` error_text = `Date invalid` )
+        ( timestampl = '20261008100006' event = `SAVE` )
+        ( timestampl = '20261008100100' event = `NEXT` ms_browser = 6000 )
+        ( timestampl = '20261008100110' event = `NEXT` )
+        ( timestampl = '20261008100200' event = `POST` http_status = 500 ) ) ).
 
     cl_abap_unit_assert=>assert_equals(
         exp = `pressed SAVE 3 times in 6 s; error "Date invalid" 2 times; 1 failed click; ` &&
@@ -162,8 +160,8 @@ CLASS ltcl_session IMPLEMENTATION.
 
     " a quiet session: different buttons, no error
     ls_signals = z2ui5_cl_cockpit_session=>signals_of( VALUE #(
-        ( timestampl = '20261008100000' event = `SEARCH` http_status = 0 ms_browser = 0 error_text = `` )
-        ( timestampl = '20261008100002' event = `SAVE` http_status = 0 ms_browser = 0 error_text = `` ) ) ).
+        ( timestampl = '20261008100000' event = `SEARCH` )
+        ( timestampl = '20261008100002' event = `SAVE` ) ) ).
     cl_abap_unit_assert=>assert_initial( ls_signals-text ).
     cl_abap_unit_assert=>assert_equals( exp = `None`
                                         act = ls_signals-state ).

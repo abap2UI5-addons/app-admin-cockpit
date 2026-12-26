@@ -207,9 +207,10 @@ every interface method a double needs.
   `SECTION`, `PARAMETER` - but `TRESE` holds many more SQL keywords, so a
   bare date part or SQL keyword is suspect even when not listed. Prefix it
   (`UTC_`, `CNT_`, `MS_`, ...).
-- **Things a system refuses or warns about that abaplint does not report.**
-  The full list is in abap2UI5's `abap-check` skill. These four reached a
-  system from here:
+- **Things a system refuses or warns about.** The full list is in abap2UI5's
+  `abap-check` skill. These four reached a system from here; `npm run lint`
+  reports the first three since (`check_syntax`, `sort_empty_key`,
+  `inline_packed_computation`):
   - A parameter named `default` does not activate. The class pool reads it
     as the `DEFAULT` addition of the parameter before it (*"Unable to
     interpret RETURNING"*). `to_int` takes `fallback` for that reason.
