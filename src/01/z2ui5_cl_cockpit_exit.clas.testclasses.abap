@@ -23,7 +23,8 @@ CLASS ltcl_exit IMPLEMENTATION.
 
   METHOD details_listed.
 
-    DATA(lv_listed) = z2ui5_cl_cockpit_setup=>cs_details-listed.
+    DATA lv_listed LIKE z2ui5_cl_cockpit_setup=>cs_details-listed.
+    lv_listed = z2ui5_cl_cockpit_setup=>cs_details-listed.
     cl_abap_unit_assert=>assert_false( z2ui5_cl_cockpit_exit=>decide_details( err_details = lv_listed
                                                                               check_admin = abap_false
                                                                               check_role  = abap_false ) ).
@@ -38,7 +39,8 @@ CLASS ltcl_exit IMPLEMENTATION.
 
   METHOD draft_keep.
 
-    DATA(ls_set) = z2ui5_cl_cockpit_setup=>get_default( ).
+    DATA ls_set TYPE z2ui5_cl_cockpit_setup=>ty_s_settings.
+    ls_set = z2ui5_cl_cockpit_setup=>get_default( ).
     ls_set-clean_keep = 3.
     ls_set-clean_mode = z2ui5_cl_cockpit_setup=>cs_clean-framework.
     cl_abap_unit_assert=>assert_equals( exp = 3
