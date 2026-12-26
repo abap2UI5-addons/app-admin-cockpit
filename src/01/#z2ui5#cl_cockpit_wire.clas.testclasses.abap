@@ -362,7 +362,7 @@ CLASS ltcl_wire IMPLEMENTATION.
                    `[["MESSAGE_BOX","error","Date invalid",{}]]}},"MODEL":{}}`.
     DATA(lv_ok) = `{"S_FRONT":{"ID":"N","APP":"ZAPP","PROTOCOL":2},"MODEL":{}}`.
 
-    " newest first; every component written out - see variants_counted
+    " newest first
     DATA(lt_input) = /z2ui5/cl_cockpit_wire=>input_errors_of( VALUE #(
         ( app         = `ZAPP`
           request     = `{"S_FRONT":{"ID":"A","EVENT":"SAVE"},"MODEL":{"XX":{"MS_HEAD":{"DATE":"31.02.2026"},` &&
@@ -469,44 +469,40 @@ CLASS ltcl_wire IMPLEMENTATION.
 
     DATA lt_record TYPE /z2ui5/cl_cockpit_wire=>ty_t_record.
 
-    " every component written out: the 702 downport the unit build runs
-    " before transpiling carries an omitted component over from the row
-    " before (abap2UI5 backlog abaplint-downport-value-row-not-cleared,
-    " fixed in abaplint 2.120.70)
     lt_record = VALUE #(
     " run 1: a failed save, tried again from the same screen
-      ( id = `1` timestampl = '20261008100001' app = `ZAPP` event = `` draft_id = `A1`
-        draft_id_prev = `` http_status = 0 user = `U1` )
+      ( id = `1` timestampl = '20261008100001' app = `ZAPP` draft_id = `A1`
+        user = `U1` )
       ( id = `2` timestampl = '20261008100002' app = `ZAPP` event = `CREATE` draft_id = `A2`
-        draft_id_prev = `A1` http_status = 0 user = `U1` )
-      ( id = `3` timestampl = '20261008100003' app = `` event = `SAVE` draft_id = ``
+        draft_id_prev = `A1` user = `U1` )
+      ( id = `3` timestampl = '20261008100003' event = `SAVE`
         draft_id_prev = `A2` http_status = 500 user = `U1` )
       ( id = `4` timestampl = '20261008100004' app = `ZAPP` event = `SAVE` draft_id = `A3`
-        draft_id_prev = `A2` http_status = 0 user = `U1` )
+        draft_id_prev = `A2` user = `U1` )
     " run 2: the failed save is where it ended
-      ( id = `5` timestampl = '20261008100005' app = `ZAPP` event = `` draft_id = `B1`
-        draft_id_prev = `` http_status = 0 user = `U2` )
+      ( id = `5` timestampl = '20261008100005' app = `ZAPP` draft_id = `B1`
+        user = `U2` )
       ( id = `6` timestampl = '20261008100006' app = `ZAPP` event = `CREATE` draft_id = `B2`
-        draft_id_prev = `B1` http_status = 0 user = `U2` )
-      ( id = `7` timestampl = '20261008100007' app = `` event = `SAVE` draft_id = ``
+        draft_id_prev = `B1` user = `U2` )
+      ( id = `7` timestampl = '20261008100007' event = `SAVE`
         draft_id_prev = `B2` http_status = 500 user = `U2` )
     " runs 3 and 4: paging, the same way twice, into another app
-      ( id = `8` timestampl = '20261008100008' app = `ZAPP` event = `` draft_id = `C1`
-        draft_id_prev = `` http_status = 0 user = `U1` )
+      ( id = `8` timestampl = '20261008100008' app = `ZAPP` draft_id = `C1`
+        user = `U1` )
       ( id = `9` timestampl = '20261008100009' app = `ZAPP` event = `NEXT` draft_id = `C2`
-        draft_id_prev = `C1` http_status = 0 user = `U1` )
+        draft_id_prev = `C1` user = `U1` )
       ( id = `10` timestampl = '20261008100010' app = `ZAPP` event = `NEXT` draft_id = `C3`
-        draft_id_prev = `C2` http_status = 0 user = `U1` )
+        draft_id_prev = `C2` user = `U1` )
       ( id = `11` timestampl = '20261008100011' app = `ZOTHER` event = `GO` draft_id = `C4`
-        draft_id_prev = `C3` http_status = 0 user = `U1` )
-      ( id = `12` timestampl = '20261008100012' app = `ZAPP` event = `` draft_id = `D1`
-        draft_id_prev = `` http_status = 0 user = `U2` )
+        draft_id_prev = `C3` user = `U1` )
+      ( id = `12` timestampl = '20261008100012' app = `ZAPP` draft_id = `D1`
+        user = `U2` )
       ( id = `13` timestampl = '20261008100013' app = `ZAPP` event = `NEXT` draft_id = `D2`
-        draft_id_prev = `D1` http_status = 0 user = `U2` )
+        draft_id_prev = `D1` user = `U2` )
       ( id = `14` timestampl = '20261008100014' app = `ZAPP` event = `NEXT` draft_id = `D3`
-        draft_id_prev = `D2` http_status = 0 user = `U2` )
+        draft_id_prev = `D2` user = `U2` )
       ( id = `15` timestampl = '20261008100015' app = `ZOTHER` event = `GO` draft_id = `D4`
-        draft_id_prev = `D3` http_status = 0 user = `U2` ) ).
+        draft_id_prev = `D3` user = `U2` ) ).
 
     DATA(lt_variant) = /z2ui5/cl_cockpit_wire=>variants_of( lt_record ).
 
