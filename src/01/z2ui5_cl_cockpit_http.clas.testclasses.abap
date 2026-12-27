@@ -20,31 +20,44 @@ CLASS ltcl_http IMPLEMENTATION.
 
   METHOD request_complete.
 
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_cockpit_http=>request_error( VALUE #( method      = `POST`
-                                                                                        destination = `JIRA` ) ) ).
+    DATA temp1 TYPE z2ui5_cl_cockpit_http=>ty_s_request.
+    CLEAR temp1.
+    temp1-method = `POST`.
+    temp1-destination = `JIRA`.
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_cockpit_http=>request_error( temp1 ) ).
 
   ENDMETHOD.
 
   METHOD request_without_destination.
 
+    DATA temp2 TYPE z2ui5_cl_cockpit_http=>ty_s_request.
+    CLEAR temp2.
+    temp2-method = `POST`.
+    temp2-path = `/x`.
     cl_abap_unit_assert=>assert_equals( exp = `No destination`
-                                        act = z2ui5_cl_cockpit_http=>request_error( VALUE #( method = `POST`
-                                                                                             path   = `/x` ) ) ).
+                                        act = z2ui5_cl_cockpit_http=>request_error( temp2 ) ).
 
   ENDMETHOD.
 
   METHOD request_without_method.
 
+    DATA temp3 TYPE z2ui5_cl_cockpit_http=>ty_s_request.
+    CLEAR temp3.
+    temp3-destination = `JIRA`.
     cl_abap_unit_assert=>assert_equals( exp = `No HTTP method`
-                                        act = z2ui5_cl_cockpit_http=>request_error( VALUE #( destination = `JIRA` ) ) ).
+                                        act = z2ui5_cl_cockpit_http=>request_error( temp3 ) ).
 
   ENDMETHOD.
 
   METHOD send_refuses_incomplete.
 
     " refused before any client is created - no network
-    DATA(ls_res) = z2ui5_cl_cockpit_http=>send( VALUE #( method = `POST`
-                                                         body   = `{}` ) ).
+    DATA temp4 TYPE z2ui5_cl_cockpit_http=>ty_s_request.
+    DATA ls_res TYPE z2ui5_cl_cockpit_http=>ty_s_response.
+    CLEAR temp4.
+    temp4-method = `POST`.
+    temp4-body = `{}`.
+    ls_res = z2ui5_cl_cockpit_http=>send( temp4 ).
     cl_abap_unit_assert=>assert_equals( exp = `No destination`
                                         act = ls_res-error ).
     cl_abap_unit_assert=>assert_equals( exp = 0
@@ -55,7 +68,8 @@ CLASS ltcl_http IMPLEMENTATION.
 
   METHOD error_names.
 
-    DATA(lv_names) = `ARGUMENT_NOT_FOUND DESTINATION_NOT_FOUND DESTINATION_NO_AUTHORITY`.
+    DATA lv_names TYPE string.
+    lv_names = `ARGUMENT_NOT_FOUND DESTINATION_NOT_FOUND DESTINATION_NO_AUTHORITY`.
     cl_abap_unit_assert=>assert_initial( z2ui5_cl_cockpit_http=>error_name( subrc = 0
                                                                             names = lv_names ) ).
     cl_abap_unit_assert=>assert_equals( exp = `ARGUMENT_NOT_FOUND`

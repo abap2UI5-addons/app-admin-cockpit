@@ -22,9 +22,13 @@ CLASS ltcl_jira IMPLEMENTATION.
 
   METHOD body_fields.
 
-    DATA(lv_body) = z2ui5_cl_cockpit_jira=>body_of( is_problem = VALUE #( uname = `ALICE`
-                                                                          app   = `ZZ_PICK`
-                                                                          text  = `Scanner hangs` )
+    DATA temp1 TYPE z2ui5_if_cockpit_ticket=>ty_s_problem.
+    DATA lv_body TYPE string.
+    CLEAR temp1.
+    temp1-uname = `ALICE`.
+    temp1-app = `ZZ_PICK`.
+    temp1-text = `Scanner hangs`.
+    lv_body = z2ui5_cl_cockpit_jira=>body_of( is_problem = temp1
                                                     project    = `wms`
                                                     issue_type = `` ).
     cl_abap_unit_assert=>assert_char_cp( exp = `{"fields":{"project":{"key":"WMS"},"summary":"ZZ_PICK: Scanner hangs",*`
@@ -44,7 +48,10 @@ CLASS ltcl_jira IMPLEMENTATION.
 
   METHOD request_built.
 
-    DATA(ls_req) = z2ui5_cl_cockpit_jira=>request_of( destination = `JIRA`
+    DATA ls_req TYPE z2ui5_cl_cockpit_http=>ty_s_request.
+    DATA temp2 TYPE z2ui5_cl_cockpit_http=>ty_t_header.
+    DATA temp3 LIKE LINE OF temp2.
+    ls_req = z2ui5_cl_cockpit_jira=>request_of( destination = `JIRA`
                                                       body        = `{}` ).
     cl_abap_unit_assert=>assert_equals( exp = `POST`
                                         act = ls_req-method ).
@@ -56,8 +63,11 @@ CLASS ltcl_jira IMPLEMENTATION.
                                         act = ls_req-body ).
     cl_abap_unit_assert=>assert_equals( exp = 30
                                         act = ls_req-timeout ).
-    cl_abap_unit_assert=>assert_equals( exp = VALUE z2ui5_cl_cockpit_http=>ty_t_header( ( name  = `Content-Type`
-                                                                                          value = `application/json` ) )
+    CLEAR temp2.
+    temp3-name = `Content-Type`.
+    temp3-value = `application/json`.
+    INSERT temp3 INTO TABLE temp2.
+    cl_abap_unit_assert=>assert_equals( exp = temp2
                                         act = ls_req-t_header ).
     cl_abap_unit_assert=>assert_initial( z2ui5_cl_cockpit_http=>request_error( ls_req ) ).
 

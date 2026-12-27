@@ -55,13 +55,19 @@ CLASS z2ui5_cl_cockpit_exit IMPLEMENTATION.
 
   METHOD apply.
 
-    DATA(ls_config) = cs_config.
+    DATA ls_config LIKE cs_config.
+        DATA ls_set TYPE z2ui5_cl_cockpit_setup=>ty_s_settings.
+        DATA temp1 TYPE xsdboolean.
+          DATA temp2 TYPE xsdboolean.
+    ls_config = cs_config.
     TRY.
-        DATA(ls_set) = z2ui5_cl_cockpit_setup=>get( ).
-        ls_config-check_monitor_active = xsdbool( ls_set-mode <> z2ui5_cl_cockpit_setup=>cs_mode-off ).
+        ls_set = z2ui5_cl_cockpit_setup=>get( ).
+        temp1 = boolc( ls_set-mode <> z2ui5_cl_cockpit_setup=>cs_mode-off ).
+        ls_config-check_monitor_active = temp1.
         ls_config-draft_keep_per_chain = get_draft_keep( ls_set ).
         IF ls_set-err_details = z2ui5_cl_cockpit_setup=>cs_details-listed.
-          ls_config-check_hide_error_details = xsdbool( check_details( ) = abap_false ).
+          temp2 = boolc( check_details( ) = abap_false ).
+          ls_config-check_hide_error_details = temp2.
         ENDIF.
         cs_config = ls_config.
       CATCH cx_root ##NO_HANDLER.
@@ -71,20 +77,31 @@ CLASS z2ui5_cl_cockpit_exit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD check_details.
+        DATA ls_set TYPE z2ui5_cl_cockpit_setup=>ty_s_settings.
+        DATA lv_user TYPE string.
+        DATA lt_admin TYPE z2ui5_cl_cockpit_setup=>ty_t_names.
+        DATA lt_scope TYPE z2ui5_cl_cockpit_setup=>ty_t_names.
+        DATA temp3 TYPE xsdboolean.
+        DATA temp1 LIKE sy-subrc.
+        DATA temp2 TYPE xsdboolean.
 
     TRY.
-        DATA(ls_set) = z2ui5_cl_cockpit_setup=>get( ).
+        ls_set = z2ui5_cl_cockpit_setup=>get( ).
         IF ls_set-err_details <> z2ui5_cl_cockpit_setup=>cs_details-listed.
           result = abap_true.
           RETURN.
         ENDIF.
-        DATA(lv_user) = to_upper( condense( uname ) ).
-        DATA(lt_admin) = z2ui5_cl_cockpit_setup=>get_admins( ).
-        DATA(lt_scope) = z2ui5_cl_cockpit_setup=>get_scopes( role  = z2ui5_cl_cockpit_setup=>cs_role-detail
+        lv_user = to_upper( condense( uname ) ).
+        lt_admin = z2ui5_cl_cockpit_setup=>get_admins( ).
+        lt_scope = z2ui5_cl_cockpit_setup=>get_scopes( role  = z2ui5_cl_cockpit_setup=>cs_role-detail
                                                              uname = lv_user ).
+        READ TABLE lt_admin WITH KEY table_line = lv_user TRANSPORTING NO FIELDS.
+        temp1 = sy-subrc.
+        temp3 = boolc( temp1 = 0 ).
+        temp2 = boolc( lt_scope IS NOT INITIAL ).
         result = decide_details( err_details = ls_set-err_details
-                                 check_admin = xsdbool( line_exists( lt_admin[ table_line = lv_user ] ) )
-                                 check_role  = xsdbool( lt_scope IS NOT INITIAL ) ).
+                                 check_admin = temp3
+                                 check_role  = temp2 ).
       CATCH cx_root.
         " no settings to go by - the safe answer
         result = abap_false.
@@ -93,12 +110,14 @@ CLASS z2ui5_cl_cockpit_exit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD decide_details.
+    DATA temp4 TYPE xsdboolean.
 
     IF err_details <> z2ui5_cl_cockpit_setup=>cs_details-listed.
       result = abap_true.
       RETURN.
     ENDIF.
-    result = xsdbool( check_admin = abap_true OR check_role = abap_true ).
+    temp4 = boolc( check_admin = abap_true OR check_role = abap_true ).
+    result = temp4.
 
   ENDMETHOD.
 

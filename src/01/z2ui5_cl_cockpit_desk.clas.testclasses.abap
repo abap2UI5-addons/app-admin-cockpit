@@ -42,9 +42,11 @@ CLASS ltcl_desk IMPLEMENTATION.
 
   METHOD states.
 
+    DATA lv_text TYPE string.
+    DATA lv_state TYPE string.
     z2ui5_cl_cockpit_desk=>state_of( EXPORTING state  = z2ui5_cl_cockpit_problem=>cs_state-new
-                                     IMPORTING text   = DATA(lv_text)
-                                               vstate = DATA(lv_state) ).
+                                     IMPORTING text   = lv_text
+                                               vstate = lv_state ).
     cl_abap_unit_assert=>assert_equals( exp = `New`
                                         act = lv_text ).
     cl_abap_unit_assert=>assert_equals( exp = `Error`

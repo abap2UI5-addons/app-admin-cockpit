@@ -83,7 +83,7 @@ CLASS z2ui5_cl_cockpit_error IMPLEMENTATION.
 
   METHOD factory.
 
-    result = NEW #( ).
+    CREATE OBJECT result.
     result->app = to_upper( app ).
     result->event = event.
     IF x IS NOT BOUND.
@@ -97,12 +97,13 @@ CLASS z2ui5_cl_cockpit_error IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD short_of.
+    DATA lv_rest TYPE string.
 
     IF x IS NOT BOUND.
       RETURN.
     ENDIF.
     result = x->get_text( ).
-    SPLIT result AT |\n| INTO result DATA(lv_rest) ##NEEDED.
+    SPLIT result AT |\n| INTO result lv_rest ##NEEDED.
     result = condense( result ).
     IF strlen( result ) > 300.
       result = |{ substring( val = result
@@ -119,12 +120,17 @@ CLASS z2ui5_cl_cockpit_error IMPLEMENTATION.
     DATA lv_include TYPE syrepid.
     DATA lv_line TYPE i.
 
-    DATA(lx) = x.
+    DATA lx LIKE x.
+      DATA lv_class TYPE string.
+      DATA temp1 TYPE string.
+      DATA lv_entry TYPE string.
+      DATA temp2 TYPE string.
+    lx = x.
     DO c_max_depth TIMES.
       IF lx IS NOT BOUND.
         EXIT.
       ENDIF.
-      DATA(lv_class) = cl_abap_typedescr=>describe_by_object_ref( lx )->get_relative_name( ).
+      lv_class = cl_abap_typedescr=>describe_by_object_ref( lx )->get_relative_name( ).
       CLEAR: lv_include, lv_line.
       TRY.
           lx->get_source_position( IMPORTING include_name = lv_include
@@ -132,9 +138,19 @@ CLASS z2ui5_cl_cockpit_error IMPLEMENTATION.
         CATCH cx_root ##NO_HANDLER.
           " no position - the class and the text are enough
       ENDTRY.
-      DATA(lv_entry) = |{ lv_class }: { lx->get_text( ) }| &&
-                       |{ COND #( WHEN lv_include IS NOT INITIAL THEN |\n    at { lv_include } line { lv_line }| ) }|.
-      result = COND #( WHEN result IS INITIAL THEN lv_entry ELSE |{ result }\ncaused by { lv_entry }| ).
+      IF lv_include IS NOT INITIAL.
+        temp1 = |\n    at { lv_include } line { lv_line }|.
+      ELSE.
+        CLEAR temp1.
+      ENDIF.
+      lv_entry = |{ lv_class }: { lx->get_text( ) }| &&
+                       |{ temp1 }|.
+      IF result IS INITIAL.
+        temp2 = lv_entry.
+      ELSE.
+        temp2 = |{ result }\ncaused by { lv_entry }|.
+      ENDIF.
+      result = temp2.
       lx = lx->previous.
     ENDDO.
 
@@ -143,25 +159,28 @@ CLASS z2ui5_cl_cockpit_error IMPLEMENTATION.
   METHOD z2ui5_if_app~main.
 
     me->client = client.
-    IF client->check_on_init( ).
+    IF client->check_on_init( ) IS NOT INITIAL.
       on_init( ).
       view_display( ).
-    ELSEIF client->check_on_navigated( ).
+    ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
       view_display( ).
-    ELSEIF client->check_on_event( ).
+    ELSEIF client->check_on_event( ) IS NOT INITIAL.
       on_event( ).
     ENDIF.
 
   ENDMETHOD.
 
   METHOD on_init.
+    DATA lv_draft TYPE string.
+          DATA lo_app TYPE REF TO z2ui5_if_app.
+    DATA temp3 TYPE z2ui5_cl_cockpit_rec=>ty_s_roundtrip.
 
     check_details = z2ui5_cl_cockpit_exit=>check_details( ).
     report_btn_shown = abap_true.
-    DATA(lv_draft) = caller_draft( ).
+    lv_draft = caller_draft( ).
     IF app IS INITIAL AND lv_draft IS NOT INITIAL.
       TRY.
-          DATA(lo_app) = client->get_app( lv_draft ).
+          lo_app = client->get_app( lv_draft ).
           app = cl_abap_typedescr=>describe_by_object_ref( lo_app )->get_relative_name( ).
         CATCH cx_root ##NO_HANDLER.
           " recorded without the app
@@ -171,14 +190,15 @@ CLASS z2ui5_cl_cockpit_error IMPLEMENTATION.
       RETURN.
     ENDIF.
     recorded = abap_true.
-    z2ui5_cl_cockpit_rec=>record_error( VALUE #( app         = app
-                                                 event       = event
-                                                 draft_id    = lv_draft
-                                                 uname       = sy-uname
-                                                 error_text  = details
-                                                 error_class = error_class
-                                                 location    = z2ui5_cl_cockpit_track=>get_location( draft_id = lv_draft
-                                                                                                     app      = app ) ) ).
+    CLEAR temp3.
+    temp3-app = app.
+    temp3-event = event.
+    temp3-draft_id = lv_draft.
+    temp3-uname = sy-uname.
+    temp3-error_text = details.
+    temp3-error_class = error_class.
+    temp3-location = z2ui5_cl_cockpit_track=>get_location( draft_id = lv_draft app = app ).
+    z2ui5_cl_cockpit_rec=>record_error( temp3 ).
     COMMIT WORK.
 
   ENDMETHOD.
@@ -200,26 +220,36 @@ CLASS z2ui5_cl_cockpit_error IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD on_report.
+    DATA lv_draft TYPE string.
+        DATA temp4 TYPE z2ui5_cl_cockpit_problem=>ty_s_new.
+        DATA temp2 TYPE z2ui5_cl_cockpit_problem=>ty_s_new-error_text.
+        DATA lx TYPE REF TO cx_root.
 
     IF reported = abap_true.
       RETURN.
     ENDIF.
-    DATA(lv_draft) = caller_draft( ).
+    lv_draft = caller_draft( ).
     TRY.
-        z2ui5_cl_cockpit_problem=>create( VALUE #( uname      = sy-uname
-                                                   app        = app
-                                                   event      = event
-                                                   draft_id   = lv_draft
-                                                   location   = z2ui5_cl_cockpit_track=>get_location( draft_id = lv_draft
-                                                                                                      app      = app )
-                                                   kind       = z2ui5_cl_cockpit_problem=>cs_kind-error
-                                                   text       = report_text
-                                                   error_text = COND #( WHEN details IS INITIAL THEN short_text ELSE details ) ) ).
+        CLEAR temp4.
+        temp4-uname = sy-uname.
+        temp4-app = app.
+        temp4-event = event.
+        temp4-draft_id = lv_draft.
+        temp4-location = z2ui5_cl_cockpit_track=>get_location( draft_id = lv_draft app = app ).
+        temp4-kind = z2ui5_cl_cockpit_problem=>cs_kind-error.
+        temp4-text = report_text.
+        IF details IS INITIAL.
+          temp2 = short_text.
+        ELSE.
+          temp2 = details.
+        ENDIF.
+        temp4-error_text = temp2.
+        z2ui5_cl_cockpit_problem=>create( temp4 ).
         COMMIT WORK.
         reported = abap_true.
         report_shown = abap_false.
         client->message_toast_display( `Thank you - your report was sent` ).
-      CATCH cx_root INTO DATA(lx).
+      CATCH cx_root INTO lx.
         client->message_box_display( text = |The report could not be saved: { lx->get_text( ) }|
                                      type = `error` ).
     ENDTRY.
@@ -239,18 +269,21 @@ CLASS z2ui5_cl_cockpit_error IMPLEMENTATION.
 
   METHOD view_display.
 
-    DATA(popup) = z2ui5_cl_ui5_view_builder=>factory(
+    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA dialog TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA content TYPE REF TO z2ui5_cl_ui5_view_builder.
+    popup = z2ui5_cl_ui5_view_builder=>factory(
         )->ele( n = `FragmentDefinition` ns = `core`
             )->a( n = `xmlns`      v = `sap.m`
             )->a( n = `xmlns:core` v = `sap.ui.core` ).
 
-    DATA(dialog) = popup->ele( `Dialog`
+    dialog = popup->ele( `Dialog`
         )->a( n = `title`        v = `Error`
         )->a( n = `state`        v = `Error`
         )->a( n = `contentWidth` v = `40rem`
         )->a( n = `resizable`    v = `true` ).
 
-    DATA(content) = dialog->ele( `content`
+    content = dialog->ele( `content`
         )->ele( `VBox`
             )->a( n = `class` v = `sapUiSmallMargin` ).
 
